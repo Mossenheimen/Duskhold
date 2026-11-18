@@ -361,6 +361,11 @@ func _ready() -> void:
 	hotbar.icons = icons
 	litter = Litter.new()
 	add_child(litter)
+	# A name clicked on the ground: taken, the core walking you there first.
+	litter.take = func(x: int, y: int, slot: int, def: int) -> void: dusk.take(x, y, slot, def)
+	# Within reach, a place's Open (or the counter's Trade) opens the inventory there.
+	bag.open_at = func(x: int, y: int) -> void:
+		inventory.open_at(x, y)
 	skills = Skills.new()
 	add_child(skills)
 	craft = Craft.new()
@@ -421,6 +426,7 @@ func _start(carry_on := false) -> void:
 	item_names = dusk.item_names()
 	bag.start(dusk)
 	icons.start(dusk)
+	litter.start(dusk.item_ids())
 	inventory.start(dusk)
 	skill_names = dusk.skill_names()
 	skills.start(dusk)
@@ -543,7 +549,9 @@ func _process(delta: float) -> void:
 	spells.refresh(dead, readied)
 	hotbar.refresh(dead or choosing_class, readied, _my_tile())
 	zones.show_zones(dusk.spell_zones())
-	litter.show_floors(dusk.floor_items())
+	if me >= 0:
+		litter.show_floors(dusk.floor_things(), dusk.floor_labels(), actors[me].position, camera,
+			Input.is_action_pressed("loot_names"), map_view.knows)
 	hud.show_action(DOING.get(doing.x, ""), doing.y / 1000.0)
 	played += delta
 	_run_script()
@@ -2415,6 +2423,9 @@ func _run_script() -> void:
 				var items: PackedInt32Array = dusk.character_items()
 				if items.size() >= 3:
 					dusk.drop_item(0, items[0])
+			"walkoff":  # three tiles east, walking (for a picture of what you leave behind)
+				var here := _my_tile()
+				dusk.walk_to(here.x + 3, here.y, false)
 			"dropweapon":  # the last weapon or bow in the pack (the last given), dropped at your feet
 				var items: PackedInt32Array = dusk.character_items()
 				var item_kinds: PackedInt32Array = dusk.item_kinds()

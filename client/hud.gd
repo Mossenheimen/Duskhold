@@ -59,6 +59,7 @@ const KEYS := [
 	["The game", [
 		["{speed_1} {speed_2} {speed_3}", "speed: 1×, 2×, 5×"],
 		["{low_walls}", "low walls"],
+		["{loot_names}", "held: every name on the ground (a click takes it)"],
 		["{gui_smaller} {gui_larger}", "a smaller or larger GUI"],
 		["{save}", "save"],
 		["{settings}", "settings: colour, flashes, numbers, every key"],

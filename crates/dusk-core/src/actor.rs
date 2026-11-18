@@ -60,8 +60,9 @@ pub enum Intent {
     Door,
     /// Fight free of what holds you.
     Struggle,
-    /// Take the stack at `slot` from the container or floor on `at` (within reach). `def` is
-    /// what the controller saw there, so a stale click takes nothing rather than the wrong item.
+    /// Take the stack at `slot` from the container or floor on `at`: within reach, or a
+    /// character walks there first (a name clicked on the ground). `def` is what the controller
+    /// saw there, so a stale click takes nothing rather than the wrong item.
     Take { at: TilePos, slot: u16, def: u16 },
     /// Drop the stack at `slot` of your pack onto your tile.
     Drop { slot: u16, def: u16 },

@@ -345,3 +345,41 @@ fn weighed_down_you_cant_run() {
     );
     assert!(!w.weighed_down(me));
 }
+
+#[test]
+fn a_thing_on_the_ground_further_off_is_walked_to_and_taken() {
+    // Diablo's: a name clicked on the ground, out of reach, and the character goes for it (the
+    // second playtest: "show the item name at it's location on screen when you are near").
+    let (mut w, _) = World::from_text(
+        3,
+        "\
++-+-+-+-+-+-+
+|. . . . . .|
++-+-+-+-+-+-+
+",
+    )
+    .unwrap();
+    w.defs = Arc::new(defs());
+    let me = w
+        .spawn(ActorKind::Character, TilePos::new(0, 0, 0))
+        .unwrap();
+    let there = TilePos::new(4, 0, 0);
+    w.put(there, Item::new(BREAD, 2));
+    let seen = act(
+        &mut w,
+        me,
+        Intent::Take {
+            at: there,
+            slot: 0,
+            def: BREAD,
+        },
+    );
+    assert!(seen.contains(&Event::Took {
+        who: me,
+        item: BREAD,
+        count: 2
+    }));
+    assert!(w.store(there).is_empty(), "taken");
+    let at = w.actor(me).unwrap().pos;
+    assert!(at.steps_to(there) <= 1, "it walked over: {at:?}");
+}

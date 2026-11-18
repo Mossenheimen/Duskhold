@@ -164,6 +164,13 @@ func open() -> void:
 	_shown_reach = []
 
 
+## Opens on the container on (x, y), or the counter (x < 0): the list within reach's Open and
+## Trade (bag.gd).
+func open_at(x: int, y: int) -> void:
+	_tab = "counter" if x < 0 else "%d,%d" % [x, y]
+	open()
+
+
 func close() -> void:
 	_open = false
 	visible = false
@@ -462,10 +469,14 @@ func _draw_reach() -> void:
 	var i := 0
 	var k := 0
 	while i + HEADER <= reach.size():
-		var key := "%d,%d" % [reach[i], reach[i + 1]]
-		places[key] = [reach[i], reach[i + 1], reach[i + 2], reach[i + 3], reach[i + 4] == 1,
-			i + HEADER, _shown_reach[1][k]]
-		tabs.append(key)
+		# What lies on the ground is named where it lies (litter.gd), not a tab here: the grid is
+		# for a chest, a crate or a counter (the second playtest: "Only make it the grid version
+		# when it is a chest/crate/etc.").
+		if reach[i + 2] != 0:
+			var key := "%d,%d" % [reach[i], reach[i + 1]]
+			places[key] = [reach[i], reach[i + 1], reach[i + 2], reach[i + 3], reach[i + 4] == 1,
+				i + HEADER, _shown_reach[1][k]]
+			tabs.append(key)
 		i += HEADER + reach[i + 3] * STACK
 		k += 1
 	_counter = Vector2i(counter[0], counter[1]) if counter.size() >= 3 else Vector2i(-1, -1)

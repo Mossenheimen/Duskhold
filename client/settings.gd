@@ -56,6 +56,7 @@ const KEYS := {
 	"speed_3": [KEY_F4],
 	"save": [KEY_F5],
 	"low_walls": [KEY_V],
+	"loot_names": [KEY_ALT],  # held: every name on the ground (Diablo's)
 	"zoom_in": [KEY_EQUAL],  # Zomboid's; the wheel too
 	"zoom_out": [KEY_MINUS],
 	"gui_smaller": [KEY_MASK_CTRL | KEY_MINUS],  # as an app's text size is
@@ -74,7 +75,7 @@ const REMAP := [
 	["belt_4", "Belt 4"], ["pack", "The inventory"], ["craft", "Making"], ["skills", "Skills"],
 	["spells", "Spells"], ["keys", "The keys"], ["settings", "Settings"],
 	["speed_1", "Speed 1×"], ["speed_2", "Speed 2×"], ["speed_3", "Speed 5×"], ["save", "Save"],
-	["low_walls", "Low walls"], ["zoom_in", "Zoom in"], ["zoom_out", "Zoom out"],
+	["low_walls", "Low walls"], ["loot_names", "Names on the ground"], ["zoom_in", "Zoom in"], ["zoom_out", "Zoom out"],
 	["gui_smaller", "Smaller GUI"], ["gui_larger", "Larger GUI"],
 	["new_world", "A new world"],
 ]

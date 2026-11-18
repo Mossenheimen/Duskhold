@@ -1473,7 +1473,7 @@ impl World {
             {
                 Some(run)
             }
-            Intent::Cast { .. } if a.step.is_none() => Some(false),
+            Intent::Cast { .. } | Intent::Take { .. } if a.step.is_none() => Some(false),
             _ => None,
         });
         let climber = going.and_then(|_| self.climber(id));
@@ -1556,7 +1556,10 @@ impl World {
             }
             if matches!(
                 a.intent,
-                Intent::WalkTo { .. } | Intent::Cast { .. } | Intent::Pursue { .. }
+                Intent::WalkTo { .. }
+                    | Intent::Cast { .. }
+                    | Intent::Pursue { .. }
+                    | Intent::Take { .. }
             ) {
                 a.path.pop();
             }
@@ -1688,7 +1691,10 @@ impl World {
         let a = self.actors.get_mut(id)?;
         let walking = matches!(
             a.intent,
-            Intent::WalkTo { .. } | Intent::Cast { .. } | Intent::Pursue { .. }
+            Intent::WalkTo { .. }
+                | Intent::Cast { .. }
+                | Intent::Pursue { .. }
+                | Intent::Take { .. }
         );
         // Where it heads, as thousandths of a tile from where it stands, and whether it runs.
         let ((tx, ty), run) = match a.intent {
@@ -2353,6 +2359,8 @@ fn next_heading(
         // A spell cast on a spot too far or out of sight: walked toward until it can be cast
         // (`combat.rs`'s `act` keeps the intent while it can't).
         Intent::Cast { at, .. } => walk_toward(a, grid, at, false, repath_after, budget, climb),
+        // A take out of reach: toward its tile, until it's within reach (`act`).
+        Intent::Take { at, .. } => walk_toward(a, grid, at, false, repath_after, budget, climb),
         // Going after one of the dead: toward the tile it's on, until it's in reach (`act`).
         Intent::Pursue { at, run, .. } => {
             walk_toward(a, grid, at, run, repath_after, budget, climb)

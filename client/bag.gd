@@ -64,6 +64,8 @@ var _hidden := false  # the inventory is open: its left side shows what's within
 var _shown_reach := PackedInt32Array()
 var _shown_holds := PackedInt32Array()  # what's in each full bag within reach, as last drawn
 var _shown_water := false
+## Opens the inventory on a place within reach: (x, y), or the counter (x < 0). main.gd's.
+var open_at: Callable
 var _queue: Array = []  # actions still to ask for: ["take" or "put", x, y, def]
 var _shown_counter := []  # the counter within reach and what it sells, as last drawn
 var _shown_fire := PackedInt32Array()  # the fire beside you (DuskWorld.fire_beside()), as last drawn
@@ -219,11 +221,6 @@ func use_word(def: int) -> String:
 	return ""
 
 
-## Magic in colour: blue for Uncommon, gold for Rare, and dimmer while you don't know it
-## (DuskWorld.character_rarity(), store_rarity(): 10 more for unknown).
-func _tint(row: HBoxContainer, rarity: PackedInt32Array, place: int) -> void:
-	if place < rarity.size() and rarity[place] != 0:
-		row.get_child(0).add_theme_color_override("font_color", rarity_colour(rarity[place]))
 
 
 ## A rarity code's colour; none (alpha 0) for a mundane thing.
@@ -234,24 +231,10 @@ func rarity_colour(code: int) -> Color:
 	return colour if code < 10 else colour.darkened(0.25)
 
 
-## Hovering `row`'s words shows the card `what` gives ([title, lines, colour], or [] for none)
-## beside the row, to its right.
-func _hoverable(row: HBoxContainer, what: Callable) -> void:
-	var words := row.get_child(0) as Control
-	words.mouse_filter = Control.MOUSE_FILTER_STOP
-	words.mouse_entered.connect(func() -> void: _hover(row, what))
-	words.mouse_exited.connect(_unhover.bind(row))
 
 
-func _unhover(row: HBoxContainer) -> void:
-	if uncard.is_valid():
-		uncard.call(row)
 
 
-func _hover(row: HBoxContainer, what: Callable) -> void:
-	var shown: Array = what.call()
-	if not shown.is_empty() and card.is_valid():
-		card.call(row, shown[0], shown[1], true, shown[2])
 
 
 ## A card's words for a trial run's print, a part a line ("Card: Redhand | Fine hand axe | ... |
@@ -277,9 +260,6 @@ func card_of(numbers: PackedInt32Array, lines: PackedStringArray) -> Array:
 	return [lines[1], lines.slice(3), rarity_colour(numbers[0])]
 
 
-## What one of a stack is worth in XP, by its card (DuskWorld.item_card()); -1 for no card.
-func worth_of(numbers: PackedInt32Array) -> int:
-	return numbers[3] if numbers.size() >= CARD else -1
 
 
 func read(x: int, y: int, slot: int) -> void:
@@ -331,16 +311,27 @@ func put_up(slot: int, def: int) -> void:
 			_dusk.use_item(slot, def)
 
 
+## What's within reach (VISUALS.md §10, zone G), a line a place: water to drink, a holdout's counter
+## (Trade), each chest, crate, cupboard or stove (Open, and a fire's state): the things in them are
+## the inventory's grids, opened there (the second playtest: "There are two item ui panels. Only
+## make it the grid version when it is a chest/crate/etc."). What lies on the ground is named where
+## it lies instead (litter.gd).
 func _draw_reach(reach: PackedInt32Array, water: bool, counter: PackedInt32Array,
-		sells: PackedInt32Array) -> void:
+		_sells: PackedInt32Array) -> void:
 	for child in _reach.get_children():
 		child.queue_free()
-	_reach_panel.visible = (reach.size() > 0 or water or counter.size() >= 3) and not _hidden
+	var places := 0
 	if counter.size() >= 3:
-		_draw_counter(counter, sells)
+		var name: String = _dusk.holdout_name(counter[2])
+		# "The abbey on the hill": only the first letter raised (capitalize() raises every word).
+		var row := _row(_reach, name.left(1).to_upper() + name.substr(1) + "  ·  the counter")
+		row.get_child(0).add_theme_color_override("font_color", Look.HOLY)
+		_button(row, "Trade", func() -> void: open_at.call(-1, -1))
+		places += 1
 	if water:
 		var row := _row(_reach, "Water")
 		_button(row, "Drink", func() -> void: _dusk.drink_water())
+		places += 1
 	var i := 0
 	while i + HEADER <= reach.size():
 		var x := reach[i]
@@ -348,99 +339,18 @@ func _draw_reach(reach: PackedInt32Array, water: bool, counter: PackedInt32Array
 		var fixture := reach[i + 2]
 		var n := reach[i + 3]
 		var mine := reach[i + 4] == 1
-		i += HEADER
-		var place := "On the ground" if fixture == 0 else _fixture_name(fixture).capitalize()
+		i += HEADER + n * STACK
+		if fixture == 0:
+			continue
+		var place := _fixture_name(fixture).capitalize()
 		if mine:
 			place += "  ·  your stash"
-		var header := _row(_reach, place + ("  (empty)" if n == 0 else "") + fire_line(x, y))
+		var row := _row(_reach, place + ("  (empty)" if n == 0 else "  ·  %d in it" % n) + fire_line(x, y))
 		if mine:
-			header.get_child(0).add_theme_color_override("font_color", Look.GOLD)
-			_button(header, "Stash all finds", func() -> void: stash_finds(x, y))
-		elif fixture != 0 and _dusk.stash_check(x, y) == 0:
-			# Only where it can be (the second playtest: "obnoxious when you see it everywhere").
-			_button(header, "Make it your stash", func() -> void: mark_stash(x, y))
-		if n > 1:
-			var defs := []
-			for k in n:
-				defs.append(reach[i + k * STACK])
-			_button(header, "Take all", func() -> void: take_all(x, y, defs))
-		var known: PackedStringArray = _dusk.store_labels(x, y)
-		var magic: PackedInt32Array = _dusk.store_rarity(x, y)
-		var holds: PackedInt32Array = _dusk.store_holds(x, y)
-		for slot in n:
-			var def := reach[i + slot * STACK]
-			var count := reach[i + slot * STACK + 1]
-			var found := reach[i + slot * STACK + 3] == 1
-			var text := describe(def, count, found, worth_of(_dusk.store_card(x, y, slot)))
-			if slot < known.size() and known[slot] != _name(def):
-				text = known[slot] + text.substr(_name(def).length())  # magic, as far as you know it
-			if slot < holds.size() and holds[slot] > 0:
-				text += "  ·  %.1f kg in it" % (holds[slot] / 1000.0)  # a bag dropped full
-			var row := _row(_reach, "   " + text)
-			_tint(row, magic, slot)
-			_button(row, "Take", func() -> void: take(x, y, slot, def))
-			var what := func() -> Array:
-				return card_of(_dusk.store_card(x, y, slot), _dusk.store_card_lines(x, y, slot))
-			_hoverable(row, what)
-		i += n * STACK
-
-
-## A holdout's counter: what it sells today, at what price and how many are left, and what it's
-## short of (selling it those pushes the dusk back).
-func _draw_counter(counter: PackedInt32Array, sells: PackedInt32Array) -> void:
-	var x := counter[0]
-	var y := counter[1]
-	var name: String = _dusk.holdout_name(counter[2])
-	# "The abbey on the hill": only the first letter raised (capitalize() raises every word).
-	var title := name.left(1).to_upper() + name.substr(1)
-	var header := _line(_reach, title + "  ·  the counter", Look.HEADING)
-	header.add_theme_color_override("font_color", Look.HOLY)
-	var wants: PackedInt32Array = _dusk.counter_wants(x, y)
-	if wants.size() > 0:
-		var short := []
-		for w in wants:
-			short.append(_name(w))
-		_line(_reach, "Short of: %s.  Sell it these to push the dusk back." % ", ".join(short), Look.SMALL)
-	_draw_bounties(x, y)
-	for line in range(0, sells.size() / 4):
-		var def := sells[line * 4]
-		var price := sells[line * 4 + 1]
-		var left := sells[line * 4 + 2]
-		var can := sells[line * 4 + 3]
-		var text := "   %s  ·  %d coin  ·  %s" % [_name(def), price,
-			"none left today" if left == 0 else "%d left today" % left]
-		var row := _row(_reach, text)
-		_button(row, "Buy", func() -> void: buy(x, y, line, can))
-
-
-## The bounties posted at the counter: each rare, where it was last heard of, and a Claim button
-## once it's been put down.
-func _draw_bounties(x: int, y: int) -> void:
-	var bounties: PackedInt32Array = _dusk.counter_bounties(x, y)
-	if bounties.size() == 0:
-		return
-	_line(_reach, "Bounties:", Look.SMALL)
-	for k in range(0, bounties.size() / 5):
-		var who := bounties[k * 5]
-		var state := bounties[k * 5 + 3]
-		var coin := bounties[k * 5 + 4]
-		var name: String = _dusk.actor_name(who)
-		var more: PackedStringArray = _dusk.rare_affixes(who)
-		var also := ""
-		if more.size() > 1:
-			also = " (" + ", ".join(more.slice(1)) + " too)"
-		var text := "   %s%s  ·  %d coin  ·  " % [name, also, coin]
-		match state:
-			0:
-				text += "last heard of about (%d, %d)" % [bounties[k * 5 + 1], bounties[k * 5 + 2]]
-			1:
-				text += "put down"
-			_:
-				text += "paid"
-		var row := _row(_reach, text)
-		if state == 1:
-			_button(row, "Claim", func() -> void: _dusk.claim(x, y, who))
-
+			row.get_child(0).add_theme_color_override("font_color", Look.GOLD)
+		_button(row, "Open", func() -> void: open_at.call(x, y))
+		places += 1
+	_reach_panel.visible = places > 0 and not _hidden
 
 ## "Buy": the core says whether you can, and this says why not.
 func buy(x: int, y: int, line: int, can: int) -> void:
@@ -532,18 +442,6 @@ func _next_queued(reach: PackedInt32Array, items: PackedInt32Array) -> void:
 		i += HEADER + n * STACK
 
 
-## "3 apples · 0.5 kg", and for a find, what it brings home: `each` XP apiece (as it was made and
-## its magic: DuskWorld.item_card()), or -1 for its kind's.
-func describe(def: int, count: int, found := false, each := -1) -> String:
-	var grams := _weights[def] * count if def < _weights.size() else 0
-	var label := _name(def) if count == 1 else "%s ×%d" % [_name(def), count]
-	label = "%s  ·  %.1f kg" % [label, grams / 1000.0]
-	if each < 0:
-		each = _worths[def] if def < _worths.size() else 0
-	var worth := each * count
-	if found and worth > 0:
-		label += "  ·  a find: %d XP home" % worth
-	return label
 
 
 func _name(def: int) -> String:

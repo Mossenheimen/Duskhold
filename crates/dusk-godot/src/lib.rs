@@ -1500,6 +1500,44 @@ impl DuskWorld {
         PackedInt32Array::from(&out[..])
     }
 
+    /// Every stack lying on a floor (not in a container), as Diablo's loot on the ground: six
+    /// numbers each, x, y, its slot there, its definition, how many, and its magic as
+    /// `character_rarity` codes it. In `floor_labels`' order.
+    #[func]
+    fn floor_things(&self) -> PackedInt32Array {
+        let Some(world) = &self.world else {
+            return PackedInt32Array::new();
+        };
+        let mut out = Vec::new();
+        for at in world.floors() {
+            for (slot, item) in world.store(at).iter().enumerate() {
+                out.extend([
+                    at.x,
+                    at.y,
+                    slot as i32,
+                    i32::from(item.def),
+                    i32::from(item.count),
+                    rarity_code(item),
+                ]);
+            }
+        }
+        PackedInt32Array::from(&out[..])
+    }
+
+    /// Each stack on a floor called as far as you know its magic, in `floor_things`' order.
+    #[func]
+    fn floor_labels(&self) -> PackedStringArray {
+        let Some(world) = &self.world else {
+            return PackedStringArray::new();
+        };
+        world
+            .floors()
+            .into_iter()
+            .flat_map(|at| world.store(at))
+            .map(|i| GString::from(world.defs.label(&i).as_str()))
+            .collect()
+    }
+
     /// The tiles with something lying on the floor, as (x, y) pairs.
     #[func]
     fn floor_items(&self) -> PackedInt32Array {

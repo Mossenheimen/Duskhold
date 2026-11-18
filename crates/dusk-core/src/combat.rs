@@ -94,6 +94,14 @@ impl World {
             {
                 return false;
             }
+            // A take from a tile out of reach (a thing's name clicked on the ground, Diablo's):
+            // kept, and walked toward (`world.rs`'s `walk_toward`) until it's within reach. A
+            // character's only.
+            if let (Intent::Take { at, .. }, true) = (intent, character)
+                && !crate::items::within_reach(&self.grid, me, at)
+            {
+                return false;
+            }
             // Going after one of the dead (`Intent::Pursue`, Diablo's): walked after (`world.rs`'s
             // `walk_toward`, to the tile it's on now) until it's in reach, then a swing at it; let
             // go once it's dead or gone. A character's only.

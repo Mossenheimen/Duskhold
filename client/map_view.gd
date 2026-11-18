@@ -186,6 +186,12 @@ func sees(x: int, y: int) -> bool:
 	return x >= 0 and y >= 0 and x < map_size.x and i < _view_tiles.size() and _view_tiles[i] == 2
 
 
+## Whether you see tile (x, y) now or remember it (DuskWorld.view_tiles(): 1 or 2).
+func knows(x: int, y: int) -> bool:
+	var i := y * map_size.x + x
+	return x >= 0 and y >= 0 and x < map_size.x and i < _view_tiles.size() and _view_tiles[i] >= 1
+
+
 ## What you make out of the map, from DuskWorld.view_tiles().
 func show_view(tiles: PackedByteArray) -> void:
 	if tiles.size() != map_size.x * map_size.y:
