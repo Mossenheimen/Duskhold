@@ -1,7 +1,8 @@
 //! Spells: Light (free: a light on a spot, fading, and a lure at night), Silence (no sound made
 //! inside it), Fog (the dead can't see into it), Fireball (harm within its reach, what it puts down
 //! burns, heard far off), Firebolt (the first on its line burns; a wall stops it), Fire Nova
-//! (everyone beside you burns and is thrown back); their limits (known, mana, the component,
+//! (everyone beside you burns and is thrown back), Frostbolt (cold: a chill, two a freeze), Spark
+//! (lightning, leaping on to the next within its reach); their limits (known, mana, the component,
 //! range, sight); a blow sets the words back, and the spell goes on; mana comes back by the
 //! second; Arcana and the talents.
 
@@ -9,9 +10,9 @@ use std::sync::Arc;
 
 use dusk_core::senses::Cone;
 use dusk_core::{
-    ActorId, ActorKind, Class, Defs, Dir8, Edge, Event, Intent, Item, ItemDef, ItemKind, Kit,
-    NoCast, Part, Power, Remains, Skill, SpellDef, SpellKind, Talent, Tile, TilePos, World,
-    WoundKind,
+    ActorId, ActorKind, Ailment, Class, Defs, Dir8, Edge, Element, Event, Intent, Item, ItemDef,
+    ItemKind, Kit, NoCast, Part, Power, Remains, Skill, SpellDef, SpellKind, Talent, Tile, TilePos,
+    World, WoundKind,
 };
 
 const SULPHUR: u16 = 0;
@@ -21,6 +22,8 @@ const FOG: u16 = 2;
 const FIREBALL: u16 = 3;
 const BOLT: u16 = 4;
 const NOVA: u16 = 5;
+const FROST: u16 = 6;
+const SPARK: u16 = 7;
 const ME: TilePos = TilePos::new(0, 0, 0);
 
 fn at(x: i32, y: i32) -> TilePos {
@@ -43,6 +46,8 @@ fn spell(id: &str, kind: SpellKind, mana: i32, radius: i32, light: i32) -> Spell
         noise: 2,
         boom: 0,
         damage: (0, 0),
+        element: Element::Fire,
+        chains: 0,
         component: None,
     }
 }
@@ -73,7 +78,7 @@ fn defs() -> Defs {
         }),
         mana: 30_000,
         mana_regen: 0,
-        spells: vec![LIGHT, SILENCE, FOG, FIREBALL, BOLT, NOVA],
+        spells: vec![LIGHT, SILENCE, FOG, FIREBALL, BOLT, NOVA, FROST, SPARK],
         ..Class::default()
     };
     let fighter = Class {
@@ -117,6 +122,23 @@ fn defs() -> Defs {
                 lasts: 0,
                 damage: (100, 100),
                 ..spell("nova", SpellKind::Nova, 5_000, 1, 0)
+            },
+            // A frostbolt: a bolt of 10 points of cold.
+            SpellDef {
+                cast: 5,
+                lasts: 0,
+                damage: (100, 100),
+                element: Element::Cold,
+                ..spell("frostbolt", SpellKind::Bolt, 2_000, 0, 0)
+            },
+            // A spark: 10 points of lightning, leaping on twice, up to 3 tiles each.
+            SpellDef {
+                cast: 5,
+                lasts: 0,
+                damage: (100, 100),
+                element: Element::Lightning,
+                chains: 2,
+                ..spell("spark", SpellKind::Bolt, 2_000, 3, 0)
             },
         ],
         classes: vec![wizard, fighter],
@@ -285,7 +307,8 @@ fn a_fireball_burns_everything_in_its_reach_and_what_it_puts_down_burns() {
         assert!(seen.contains(&Event::Scorched {
             who: me,
             target: who,
-            damage: 1000
+            damage: 1000,
+            element: Element::Fire,
         }));
         let a = w.actor(who).unwrap();
         assert!(a.dead);
@@ -399,7 +422,8 @@ fn a_firebolt_burns_the_first_on_its_line_and_a_wall_stops_it() {
     assert!(seen.contains(&Event::Scorched {
         who: me,
         target: near,
-        damage: 500
+        damage: 500,
+        element: Element::Fire,
     }));
     assert_eq!(w.actor(near).unwrap().body.health, full - 500);
     assert_eq!(
@@ -547,7 +571,8 @@ fn arcana_makes_a_fireball_harm_more_and_a_spell_last_longer() {
         seen.contains(&Event::Scorched {
             who: me,
             target: z,
-            damage: harm
+            damage: harm,
+            element: Element::Fire,
         }),
         "{seen:?}"
     );
@@ -579,7 +604,7 @@ fn a_wizards_powers_are_its_spells() {
     assert!(w.choose_class(me, 0));
     assert_eq!(
         w.powers(me),
-        [LIGHT, SILENCE, FOG, FIREBALL, BOLT, NOVA].map(Power::Spell)
+        [LIGHT, SILENCE, FOG, FIREBALL, BOLT, NOVA, FROST, SPARK].map(Power::Spell)
     );
 }
 
@@ -651,4 +676,70 @@ fn a_spell_cast_out_of_reach_walks_you_into_reach_then_casts() {
     );
     run(&mut w, 30);
     assert_eq!(w.actor(me).unwrap().pos, ME);
+}
+
+#[test]
+fn a_frostbolt_chills_what_it_strikes_and_two_freeze_it() {
+    let (mut w, me) = field(12);
+    let z = w.spawn(ActorKind::Creature(0), at(3, 0)).unwrap();
+    let full = w.actor(z).unwrap().body.health;
+    let seen = cast(&mut w, me, FROST, at(3, 0));
+    assert!(seen.contains(&Event::Scorched {
+        who: me,
+        target: z,
+        damage: 100,
+        element: Element::Cold,
+    }));
+    assert_eq!(w.actor(z).unwrap().body.health, full - 100);
+    // A third of its health in cold: a third slower (`status.rs`), and frost building.
+    assert!(w.ailing(z, Ailment::Chilled) && !w.is_frozen(z));
+    let seen = cast(&mut w, me, FROST, at(3, 0));
+    assert!(w.is_frozen(z), "two freeze it");
+    assert!(seen.iter().any(|e| matches!(
+        e,
+        Event::Afflicted { who, ailment: Ailment::Frozen, .. } if *who == z
+    )));
+    assert_eq!(w.mana(me), 26_000, "two points each");
+}
+
+#[test]
+fn a_spark_leaps_on_to_the_nearest_within_its_reach_each_struck_once() {
+    let (mut w, me) = field(12);
+    // The first on its line; one 2 tiles on from it; one 3 tiles on from that; one too far.
+    let first = w.spawn(ActorKind::Creature(0), at(2, 0)).unwrap();
+    let second = w.spawn(ActorKind::Creature(0), at(4, 0)).unwrap();
+    let third = w.spawn(ActorKind::Creature(0), at(4, 3)).unwrap();
+    let far = w.spawn(ActorKind::Creature(0), at(9, 0)).unwrap();
+    let full = w.actor(first).unwrap().body.health;
+    let seen = cast(&mut w, me, SPARK, at(2, 0));
+    let leaps: Vec<(ActorId, ActorId)> = seen
+        .iter()
+        .filter_map(|e| match *e {
+            Event::Leapt { who, from, to } if who == me => Some((from, to)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        leaps,
+        [(first, second), (second, third)],
+        "twice, nearest first"
+    );
+    for z in [first, second, third] {
+        assert_eq!(
+            w.actor(z).unwrap().body.health,
+            full - 100,
+            "each struck once"
+        );
+    }
+    assert_eq!(
+        w.actor(far).unwrap().body.health,
+        full,
+        "too far to leap to"
+    );
+    // It never leaps back to you, though you stand within its reach of the first.
+    assert_eq!(
+        w.actor(me).unwrap().body.health,
+        w.max_health(me),
+        "you untouched"
+    );
 }

@@ -846,10 +846,12 @@ fn describe(w: &World, e: Event) -> String {
             who,
             target,
             damage,
+            element,
         } => format!(
-            "{}'s fireball burns {} for {damage}",
+            "{}'s spell harms {} for {damage} of {}",
             name(who),
-            name(target)
+            name(target),
+            element.id()
         ),
         Event::SpellSetBack { who, spell } => {
             format!("{}'s spell {spell} is set back", name(who))
@@ -893,6 +895,9 @@ fn describe(w: &World, e: Event) -> String {
         Event::Rolled { who, dir } => format!("{} rolled {dir:?}", name(who)),
         Event::Afflicted { who, ailment, .. } => format!("{} is {ailment:?}", name(who)),
         Event::Shattered { who } => format!("{} shattered", name(who)),
+        Event::Leapt { from, to, .. } => {
+            format!("a spark leapt from {} to {}", name(from), name(to))
+        }
         Event::DecoySet { who, at, delay } => format!(
             "{} set a decoy at ({}, {}), to start in {delay} ticks",
             name(who),

@@ -9,7 +9,7 @@ const Prompts = preload("res://prompts.gd")
 const Spell = preload("res://codes.gd").Spell
 
 ## The numbers a spell takes in DuskWorld.spell_info() (main.gd reads it too).
-const INFO := 10
+const INFO := 11
 
 ## Readies a spell, by its number (main.gd's).
 var ready_spell: Callable

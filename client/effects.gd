@@ -81,8 +81,9 @@ static func dot() -> QuadMesh:
 
 
 ## A spell landing on tile (x, y): `kind` (codes.gd's Spell), `reach` how far it reaches, in
-## tiles, and `from` where the caster stands (a fireball flies from there).
-func spell(kind: int, x: int, y: int, reach: int, from: Vector3) -> void:
+## tiles, and `from` where the caster stands (a fireball flies from there); `element` its harm's
+## (DuskWorld.spell_info()'s last: 0 fire, 1 cold, 2 lightning), a bolt drawn in it.
+func spell(kind: int, x: int, y: int, reach: int, from: Vector3, element := 0) -> void:
 	var at := _tile(x, y)
 	match kind:
 		Spell.LIGHT:
@@ -95,7 +96,7 @@ func spell(kind: int, x: int, y: int, reach: int, from: Vector3) -> void:
 		Spell.FIREBALL:
 			_fireball(from + Vector3(0, 1.1, 0), at, maxf(reach, 1.0))
 		Spell.BOLT:
-			_firebolt(from + Vector3(0, 1.1, 0), at)
+			_bolt(from + Vector3(0, 1.1, 0), at, element)
 		Spell.NOVA:
 			_nova(at, maxf(reach, 1.0))
 
@@ -261,19 +262,29 @@ func _fireball(from: Vector3, to: Vector3, reach: float) -> void:
 		_explode(to, reach))
 
 
-## A firebolt from `from` to `to` (where it stopped: what it struck, or a wall): a fireball's
-## flight, quicker to the eye, and a small burst where it lands.
-func _firebolt(from: Vector3, to: Vector3) -> void:
-	var bolt := _burst(from, Look.FIRE, [10, 0.18, 0.2, 0.0, 0.05, 0.36], false, false)
+## A bolt from `from` to `to` (where it stopped: what it struck, or a wall), in its element's
+## colours (0 fire, 1 cold, 2 lightning): a fireball's flight, quicker to the eye (lightning's
+## quickest), and a small burst where it lands: embers falling, ice shards, sparks.
+func _bolt(from: Vector3, to: Vector3, element: int) -> void:
+	var colour: Color = [Look.FIRE, Look.COLD, Look.SHOCK][clampi(element, 0, 2)]
+	var after: Color = [Look.EMBER, Color.WHITE, Color.WHITE][clampi(element, 0, 2)]
+	var speed := BOLT_SPEED * (2.5 if element == 2 else 1.5)
+	var bolt := _burst(from, colour, [10, 0.18, 0.2, 0.0, 0.05, 0.36], false, false)
 	bolt.one_shot = false
 	bolt.explosiveness = 0.0
 	var fly := create_tween()
-	fly.tween_property(bolt, "position", to + Vector3(0, 0.9, 0), maxf(from.distance_to(to) / (BOLT_SPEED * 1.5), 0.06))
+	fly.tween_property(bolt, "position", to + Vector3(0, 0.9, 0), maxf(from.distance_to(to) / speed, 0.05))
 	fly.tween_callback(func() -> void:
 		bolt.emitting = false
 		get_tree().create_timer(0.3).timeout.connect(bolt.queue_free)
-		_burst(to + Vector3(0, 0.9, 0), Look.FIRE, [16, 0.35, 1.8, 0.3, 0.15, 0.4])
-		_burst(to + Vector3(0, 0.8, 0), Look.EMBER, [12, 0.6, 2.4, -2.0, 0.1, 0.18]))
+		_burst(to + Vector3(0, 0.9, 0), colour, [16, 0.35, 1.8, 0.3, 0.15, 0.4])
+		_burst(to + Vector3(0, 0.8, 0), after, [12, 0.6, 2.4, -2.0, 0.1, 0.18 if element == 0 else 0.1]))
+
+
+## A spark leaping on from one it struck (`from`) to the next (`to`): lightning's flight between
+## them, quickest of all, and its sparks where it lands.
+func leap(from: Vector3, to: Vector3) -> void:
+	_bolt(from + Vector3(0, 1.0, 0), to, 2)
 
 
 ## A fire nova out from `at` (the caster) to `reach` tiles: a ring of fire and the flames thrown

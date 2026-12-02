@@ -48,6 +48,12 @@ struct SpellFile {
     /// The item it uses up, by id (left out: none).
     #[serde(default)]
     component: Option<String>,
+    /// What its harm is: fire, cold or lightning (the core's `hit.rs`; left out: fire).
+    #[serde(default)]
+    element: Option<String>,
+    /// A bolt's leaps on to the next within `radius` (a Spark's; left out: none).
+    #[serde(default)]
+    chains: u8,
 }
 
 /// The spells in `spells.toml` (left out: none). The items are `defs`', for the components.
@@ -104,6 +110,16 @@ fn to_spell(file: &Path, s: &SpellFile, defs: &Defs) -> Result<SpellDef, DataErr
              fireball or a nova reaches and harms, a bolt harms",
         ));
     }
+    let element = match s.element.as_deref() {
+        None => dusk_core::Element::Fire,
+        Some(e) => dusk_core::Element::from_id(e)
+            .ok_or_else(|| bad("element is fire, cold, lightning or holy"))?,
+    };
+    if s.chains > 0 && (kind != SpellKind::Bolt || s.radius < 1 || s.chains > 5) {
+        return Err(bad(
+            "chains are a bolt's leaps, up to 5, as far as its radius (1 or more)",
+        ));
+    }
     let component = match &s.component {
         None => None,
         Some(name) => Some(
@@ -128,6 +144,8 @@ fn to_spell(file: &Path, s: &SpellFile, defs: &Defs) -> Result<SpellDef, DataErr
         noise: s.noise,
         boom: s.boom,
         damage: (points(s.damage.0), points(s.damage.1)),
+        element,
+        chains: s.chains,
         component,
     })
 }

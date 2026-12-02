@@ -51,6 +51,9 @@ func _run() -> void:
 	for bit: int in [1, 8, 16]:
 		_fx.ailment(at, bit)
 	_fx.shatter(at)
+	for element: int in [0, 1, 2]:
+		_fx.spell(Spell.BOLT, 5, 5, 0, Vector3(1, 0, 1), element)
+	_fx.leap(at, Vector3(7, 0, 6))
 	_fx.sneak_attack(at)
 	_fx.bone(at, true)
 	_fx.got_up(at)

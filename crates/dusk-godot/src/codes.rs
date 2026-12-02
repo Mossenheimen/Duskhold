@@ -140,6 +140,7 @@ pub mod event {
         ROLLED = 123,
         AFFLICTED = 124,
         SHATTERED = 125,
+        LEAPT = 126,
     }
 }
 

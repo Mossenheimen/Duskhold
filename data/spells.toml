@@ -82,7 +82,7 @@ mana = 6              # cheap: the one you cast most
 cast = 0.5            # quick words, a little longer than a cudgel's swing
 range = 10
 noise = 2
-damage = [10, 15]     # a shambler (24) falls to two, most often
+damage = [8, 12]      # a shambler (24) falls to two, most often: it takes a quarter more of fire (creatures/), and may burn
 
 [[spell]]
 id = "fire_nova"
@@ -96,3 +96,41 @@ radius = 1            # everyone beside you, the corners too
 noise = 3
 boom = 8
 damage = [8, 12]
+
+# The blend's (2026-12-02; the core's hit.rs and status.rs): the other two of Path of Exile 2's
+# elements, each with its ailments. Cold slows what it strikes and builds frost to a freeze; a
+# frozen one is helpless, and put down frozen it shatters and never gets up. Lightning shocks:
+# every hit on the shocked does a fifth more.
+#
+# Tuned with `dusk-cli fight --class wizard --cast ID` (a Wizard standing and casting, then
+# swinging, against shamblers coming at once; 200 fights): Firebolt, the one that kills, wins
+# against four 100 times in 100, five 98, six 68 (fire is a shambler's weakness); Spark, the crowd's,
+# three 100, four 94, five 62, six 85 (the closer they crowd, the more it leaps to); Frostbolt, the
+# one that holds them off, three 100, four 94, five 50, six 4 (standing still: it's for getting
+# away, which the simulator doesn't).
+
+[[spell]]
+id = "frostbolt"
+name = "Frostbolt"
+line = "a shard of ice flies the line to a spot: the first one on it is chilled, slower, and two freeze a shambler still"
+kind = "bolt"
+element = "cold"
+mana = 7
+cast = 0.6
+range = 10
+noise = 2
+damage = [8, 12]      # less than fire's, but it slows; two freeze a shambler (24)
+
+[[spell]]
+id = "spark"
+name = "Spark"
+line = "lightning flies the line to the first one on it, then leaps on to the nearest within 3 tiles, twice, shocking each"
+kind = "bolt"
+element = "lightning"
+mana = 8
+cast = 0.4            # the quickest words
+range = 10
+radius = 3            # how far it leaps from one it struck to the next
+chains = 2            # and how many times
+noise = 3
+damage = [2, 16]      # lightning's: anything from a tickle to a blow, each its own

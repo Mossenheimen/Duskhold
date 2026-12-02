@@ -23,7 +23,7 @@ const GLOBE_SHADER := preload("res://shaders/globe.gdshader")
 const LOOPS := 4
 ## The numbers a spell takes in DuskWorld.spell_info() (spells.gd's INFO), a potion in
 ## potion_info(), and a loop in character_belt().
-const INFO := 10
+const INFO := 11
 const POTION := 4
 const LOOP := 3
 ## A power's glyph (icons/powers/), by its code; a spell's by its kind.
@@ -396,7 +396,11 @@ func _power_shown(k: int, info: PackedInt32Array, readied: int, here: Vector2i) 
 	var mana: int = info[i + 1] if i + 1 < info.size() else 0
 	# Too far or out of sight is no matter: it's walked into reach (spell.rs).
 	var can: bool = _dusk.cast_check(spell, here.x, here.y) in [0, -5, -6]
-	return [SPELL_GLYPHS.get(kind, ""), Look.ARCANE, str(mana) if mana > 0 else "", Look.ARCANE,
+	# Its own glyph (icons/powers/, by its id: a frostbolt's ice), else its kind's.
+	var glyph: String = SPELL_GLYPHS.get(kind, "")
+	if spell < _spell_ids.size() and ResourceLoader.exists("res://icons/powers/%s.svg" % _spell_ids[spell]):
+		glyph = _spell_ids[spell]
+	return [glyph, Look.ARCANE, str(mana) if mana > 0 else "", Look.ARCANE,
 		can, spell == readied, key, true]
 
 

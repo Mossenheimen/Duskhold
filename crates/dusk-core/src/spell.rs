@@ -29,8 +29,15 @@
 //!   - Fire Nova (`SpellKind::Nova`): fire bursts out from you, and everyone round you that you
 //!     can see burns and is thrown back a tile (the shove's `knock_back`): the way out of a crowd.
 //!     Cast on your own tile.
+//!   - Frostbolt (a bolt of cold, since 2026-12-02, the blend's): a shard of ice flies the line,
+//!     less harm than fire's but chilling what it strikes, slower, and two freeze a shambler still
+//!     (`status.rs`).
+//!   - Spark (a bolt of lightning that leaps, `SpellDef::chains`): from the one it strikes on to
+//!     the nearest other one within its `radius`, twice, each struck once, shocking them; its harm
+//!     anything from a tickle to a blow, as lightning's is.
 //!
-//!   What any of them burns is `scorch`'s: fire's harm, a body set alight.
+//!   What any of them does is `spell_hit`'s: its element's harm through `deal` (`hit.rs`), with
+//!   that element's ailments; fire's sets the bodies it puts down alight.
 //! - **Arcana** is the Wizard's skill: each spell cast teaches it, and each level casts faster, a
 //!   fireball harms more, and a spell lasts longer on its spot (a fireball's flash is a moment
 //!   whatever your Arcana). Its levels are `World::skill_level`'s, so "+3 to Arcana" on a thing
@@ -81,6 +88,12 @@ pub struct SpellDef {
     pub boom: i32,
     /// The harm its burst does, least and most, out of `body::FULL`.
     pub damage: (i32, i32),
+    /// What its harm is (`hit.rs`): fire, cold or lightning, each bringing on its ailments
+    /// (`status.rs`). Fire's sets the bodies it puts down alight.
+    pub element: Element,
+    /// A bolt that leaps (a Spark's): how many times it goes on from the one it struck to the
+    /// nearest other one standing within `radius` tiles of it, each struck once.
+    pub chains: u8,
     /// The item it uses up, by definition number.
     pub component: Option<u16>,
 }
@@ -351,8 +364,7 @@ impl World {
             SpellKind::Fireball => self.burst(id, &s, at, harm),
             SpellKind::Bolt => {
                 if let Some(target) = struck {
-                    let damage = self.harm_roll(target, harm);
-                    self.scorch(id, target, damage);
+                    self.bolt_hits(id, &s, target, harm);
                 }
             }
             SpellKind::Nova => self.nova(id, &s, harm),
@@ -386,13 +398,13 @@ impl World {
             .collect();
         for target in caught {
             if self.actors.get(target).is_some_and(|a| a.dead) {
-                if self.burnable(target) {
+                if s.element == Element::Fire && self.burnable(target) {
                     self.set_alight(target);
                 }
                 continue;
             }
             let damage = self.harm_roll(target, harm);
-            self.scorch(id, target, damage);
+            self.spell_hit(id, s.element, target, damage);
         }
         self.emit(Sound {
             at,
@@ -409,11 +421,12 @@ impl World {
         lo + below(r, span) as i32
     }
 
-    /// Fire from `id`'s spell burns `target` for `damage`, as much as it takes of fire (`hit.rs`):
-    /// it breaks off a wind-up (sets a spell's words back), startles it, ends a turning and wakes
-    /// it; put down, it's `id`'s kill, and its body burns.
-    fn scorch(&mut self, id: ActorId, target: ActorId, damage: i32) {
-        let dealt = self.deal(Some(id), target, Hit::of(Element::Fire, damage));
+    /// `id`'s spell harms `target` for `damage` of `element`, as much as it takes of it, its
+    /// ailments with it (`hit.rs`, `status.rs`): it breaks off a wind-up (sets a spell's words
+    /// back), startles it, ends a turning and wakes it; put down, it's `id`'s kill, and fire's
+    /// burns on as a body.
+    fn spell_hit(&mut self, id: ActorId, element: Element, target: ActorId, damage: i32) {
+        let dealt = self.deal(Some(id), target, Hit::of(element, damage));
         let damage = dealt.total();
         self.interrupt(target);
         self.startle_by(target, id);
@@ -423,16 +436,65 @@ impl World {
             who: id,
             target,
             damage,
+            element,
         });
         if self.actors.get(target).is_some_and(|t| t.body.health <= 0) {
             self.put_down(Some(id), target);
-            if self.burnable(target) {
+            if element == Element::Fire && self.burnable(target) {
                 self.set_alight(target);
             }
         }
     }
 
-    /// A firebolt's flight from `from` toward `at`: tile to tile until a wall stops it, or the
+    /// A bolt strikes `first`; one that leaps (a Spark's `chains`) goes on from the one it struck
+    /// to the nearest other one standing within its `radius` tiles that it can see (`Event::Leapt`),
+    /// as many times as it leaps, each struck once, each its own harm.
+    fn bolt_hits(&mut self, id: ActorId, s: &SpellDef, first: ActorId, harm: (i32, i32)) {
+        let damage = self.harm_roll(first, harm);
+        self.spell_hit(id, s.element, first, damage);
+        let (mut struck, mut from) = (vec![first], first);
+        for _ in 0..s.chains {
+            let Some(next) = self.next_leap(id, from, s.radius, &struck) else {
+                break;
+            };
+            self.events.push(Event::Leapt {
+                who: id,
+                from,
+                to: next,
+            });
+            let damage = self.harm_roll(next, harm);
+            self.spell_hit(id, s.element, next, damage);
+            struck.push(next);
+            from = next;
+        }
+    }
+
+    /// Where a leap from `from` goes: the nearest one standing within `reach` tiles of it, in its
+    /// line of sight, that isn't `id` (the caster) nor one already `struck`; the first by number
+    /// among the nearest.
+    fn next_leap(
+        &self,
+        id: ActorId,
+        from: ActorId,
+        reach: i32,
+        struck: &[ActorId],
+    ) -> Option<ActorId> {
+        let at = self.actors.get(from)?.pos;
+        self.actors
+            .iter()
+            .filter(|(n, a)| {
+                *n != id
+                    && !struck.contains(n)
+                    && !a.dead
+                    && a.pos.z == at.z
+                    && at.steps_to(a.pos) <= reach
+                    && line_of_sight(&self.grid, at, a.pos)
+            })
+            .min_by_key(|(n, a)| (at.dist2(a.pos), n.index()))
+            .map(|(n, _)| n)
+    }
+
+    /// A bolt's flight from `from` toward `at`: tile to tile until a wall stops it, or the
     /// first one standing on the line (not its caster) takes it. Where it stopped, and who.
     fn bolt_line(&self, id: ActorId, from: TilePos, at: TilePos) -> (TilePos, Option<ActorId>) {
         let (mut last, mut struck) = (from, None);
@@ -477,7 +539,7 @@ impl World {
             .collect();
         for (target, at) in caught {
             let damage = self.harm_roll(target, harm);
-            self.scorch(id, target, damage);
+            self.spell_hit(id, s.element, target, damage);
             let standing = self.actors.get(target).is_some_and(|t| !t.dead);
             if let (true, Some(away)) = (standing, Dir8::toward(at.x - me.x, at.y - me.y))
                 && self.knock_back(target, at, away)

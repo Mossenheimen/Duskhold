@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Duskhold, the Spark spell: a jagged bolt of lightning striking down, two sparks jumping off it. A solid white silhouette (VISUALS.md, section 11). -->
+  <path fill="#fff" d="M38 2 L14 34 L29 34 L20 62 L48 24 L33 24 L44 2 Z"/>
+  <circle fill="#fff" cx="52" cy="40" r="3.5"/>
+  <circle fill="#fff" cx="10" cy="16" r="3"/>
+  <circle fill="#fff" cx="57" cy="53" r="2.2"/>
+</svg>

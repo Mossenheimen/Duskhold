@@ -89,6 +89,10 @@ const SPEEDS: Array[int] = [1, 2, 5]
 
 ## Rain streaks falling round the camera, by DuskWorld.rain() (dry, rain, heavy).
 const RAIN_DROPS := [0, 700, 1800]
+## A spell's harm rising in its element's colour, by the core's Element (0 fire, 1 cold, 2
+## lightning, 3 holy).
+const ELEMENT_TINTS: Array[Color] = [Look.FIRE, Look.COLD, Look.SHOCK, Look.HOLY]
+
 ## What an ailment begun on you is told as, by its bit (codes.gd's Ailment; status.rs).
 const AFFLICTED_TOLD := {
 	1: "You're burning!",
@@ -1412,6 +1416,14 @@ func _read_events() -> void:
 					hud.say("You cast %s." % _spell_name(extra))
 					_spell_effect(extra, events[i + 3], events[i + 4])
 			Event.SCORCHED:
+				# A spell's harm times ten, plus its element (0 fire, 1 cold, 2 lightning, 3 holy):
+				# the harm rises where it landed in its element's colour, red on you.
+				var element := extra % 10
+				var harm := floori(extra / 10.0)
+				if target == me or who == me or _seen(target):
+					var tint: Color = ELEMENT_TINTS[element] if element < ELEMENT_TINTS.size() else Look.TEXT
+					numbers.add(_drawn(target, events[i + 3], events[i + 4]), harm,
+						Look.DANGER_TEXT if target == me else tint)
 				if target == me:
 					hud.say("Your own fireball burns you!" if who == me else "Fire burns you!")
 			Event.SPELL_SET_BACK:
@@ -2636,7 +2648,7 @@ func _run_script() -> void:
 				if print_news:
 					for row in spells.rows():
 						print("Spell: ", row)
-			"cast_light", "cast_silence", "cast_fog", "cast_fireball", "cast_firebolt", "cast_fire_nova":
+			"cast_light", "cast_silence", "cast_fog", "cast_fireball", "cast_firebolt", "cast_fire_nova", "cast_frostbolt", "cast_spark":
 				# The spell of that name, on the nearest of the dead you see, else 3 tiles east; or, with
 				# --aim, where it says.
 				var spell := spell_names.find(action.substr(5).capitalize())
@@ -2815,6 +2827,9 @@ func _fight_effect(kind: int, who: int, target: int, x: int, y: int, extra: int)
 		Event.SHATTERED:  # put down frozen: ice flung out
 			if _seen(who):
 				effects.shatter(_drawn(who, x, y))
+		Event.LEAPT:  # a spark leaping on from one it struck to the next
+			if _seen(who) or _seen(target):
+				effects.leap(_drawn(who, x, y), _drawn(target, x, y))
 		Event.SNEAK_ATTACK:
 			if who == me:
 				effects.sneak_attack(_drawn(target, x, y))
@@ -2893,8 +2908,8 @@ func _aim() -> void:
 func _spell_effect(spell: int, x: int, y: int) -> void:
 	var info: PackedInt32Array = dusk.spell_info()
 	var i := spell * Spells.INFO
-	if i + 4 < info.size():
-		effects.spell(info[i], x, y, info[i + 4], actors[me].position)
+	if i + 10 < info.size():
+		effects.spell(info[i], x, y, info[i + 4], actors[me].position, info[i + 10])
 
 
 ## The readied spell, cast on `tile`: the core says whether it can be, and this says why not.

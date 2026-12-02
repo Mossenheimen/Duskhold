@@ -578,11 +578,22 @@ fn event_row(world: &World, e: Event) -> Option<[i32; EVENT_SIZE]> {
         // Spells (`spell.rs`): the spell cast (a bolt's where it stopped), the harm fire did, the
         // words set back by a blow.
         Event::Cast { who, spell, at: p } => (CAST, Some(who), None, (p.x, p.y), i32::from(spell)),
+        // A spell's harm: its harm times ten, plus its element (`Element::ALL`'s index: 0 fire,
+        // 1 cold, 2 lightning, 3 holy).
         Event::Scorched {
             who,
             target,
             damage,
-        } => (SCORCHED, Some(who), Some(target), at(target), damage),
+            element,
+        } => (
+            SCORCHED,
+            Some(who),
+            Some(target),
+            at(target),
+            damage.clamp(0, 10_000_000) * 10 + element as i32,
+        ),
+        // A spark leapt on from one it struck (who) to the next (target).
+        Event::Leapt { from, to, .. } => (LEAPT, Some(from), Some(to), at(to), 0),
         Event::SpellSetBack { who, spell } => {
             (SPELL_SET_BACK, Some(who), None, at(who), i32::from(spell))
         }
@@ -3947,11 +3958,12 @@ impl DuskWorld {
             .collect()
     }
 
-    /// Each spell, as you'd cast it, ten numbers each (`spells.gd`'s `INFO`): its kind (0 light,
-    /// 1 silence, 2 fog, 3 fireball), the mana it costs (points), its words (tenths of a second, as quick
-    /// as you are), its range (yours), how far it reaches, how far it lights, how long it lasts
-    /// (seconds, as long as your Arcana makes it), its component (an item's number; -1 none), and
-    /// its harm, least and most (tenths of a point, as your Arcana makes it; 0 for none).
+    /// Each spell, as you'd cast it, eleven numbers each (`spells.gd`'s `INFO`): its kind (codes.gd's
+    /// Spell), the mana it costs (points), its words (tenths of a second, as quick as you are), its
+    /// range (yours), how far it reaches (a spark's leap), how far it lights, how long it lasts
+    /// (seconds, as long as your Arcana makes it), its component (an item's number; -1 none), its
+    /// harm, least and most (tenths of a point, as your Arcana makes it; 0 for none), and its
+    /// element (`Element::ALL`'s index: 0 fire, 1 cold, 2 lightning, 3 holy).
     #[func]
     fn spell_info(&self) -> PackedInt32Array {
         let Some(world) = &self.world else {
@@ -3988,6 +4000,7 @@ impl DuskWorld {
                 s.component.map_or(-1, i32::from),
                 harm.0,
                 harm.1,
+                s.element as i32,
             ]);
         }
         PackedInt32Array::from(&out[..])

@@ -2258,17 +2258,43 @@ fn the_wizard_and_its_spells_load_and_a_spell_that_does_nothing_is_refused() {
         .iter()
         .map(|&s| defs.spells[usize::from(s)].id.as_str())
         .collect();
-    // Since the second playtest, the fight's spells first (the bar's four), none wanting a reagent.
+    // Since the second playtest, the fight's spells first (the bar's four), none wanting a
+    // reagent; since the blend, the three elements' bolts and the way out of a crowd.
     assert_eq!(
         known,
         [
             "firebolt",
-            "fireball",
+            "frostbolt",
+            "spark",
             "fire_nova",
+            "fireball",
             "light",
             "silence",
             "fog"
         ]
+    );
+    let frost = defs.spells.iter().find(|s| s.id == "frostbolt").unwrap();
+    assert_eq!(
+        (
+            frost.kind,
+            frost.element,
+            frost.mana,
+            frost.damage,
+            frost.chains
+        ),
+        (
+            dusk_core::SpellKind::Bolt,
+            dusk_core::Element::Cold,
+            7_000,
+            (80, 120),
+            0
+        )
+    );
+    let spark = defs.spells.iter().find(|s| s.id == "spark").unwrap();
+    assert_eq!(
+        (spark.element, spark.radius, spark.chains, spark.damage),
+        (dusk_core::Element::Lightning, 3, 2, (20, 160)),
+        "leaping twice, 3 tiles each"
     );
     let fireball = defs.spells.iter().find(|s| s.id == "fireball").unwrap();
     assert_eq!(
@@ -2291,7 +2317,7 @@ fn the_wizard_and_its_spells_load_and_a_spell_that_does_nothing_is_refused() {
     let bolt = defs.spells.iter().find(|s| s.id == "firebolt").unwrap();
     assert_eq!(
         (bolt.kind, bolt.mana, bolt.cast, bolt.range, bolt.damage),
-        (dusk_core::SpellKind::Bolt, 6_000, 5, 10, (100, 150))
+        (dusk_core::SpellKind::Bolt, 6_000, 5, 10, (80, 120))
     );
     let nova = defs.spells.iter().find(|s| s.id == "fire_nova").unwrap();
     assert_eq!(

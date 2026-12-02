@@ -452,10 +452,19 @@ pub enum Event {
         spell: u16,
         at: TilePos,
     },
+    /// `who`'s spell harmed `target` for `damage` of its `element` (`spell.rs`): a fireball's or a
+    /// bolt's fire, a frostbolt's cold, a spark's lightning.
     Scorched {
         who: ActorId,
         target: ActorId,
         damage: i32,
+        element: crate::hit::Element,
+    },
+    /// `who`'s spark leapt on from `from` (the one it struck) to `to` (`spell.rs`).
+    Leapt {
+        who: ActorId,
+        from: ActorId,
+        to: ActorId,
     },
     /// A blow set `who`'s words back (`Rules::spell_setback`): the spell goes on.
     SpellSetBack {

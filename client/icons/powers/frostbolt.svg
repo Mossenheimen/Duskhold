@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Duskhold, the Frostbolt spell: a long shard of ice streaking up and right, crystal splinters trailing it (straight edges, where Firebolt's are flames). A solid white silhouette (VISUALS.md, section 11). -->
+  <path fill="#fff" d="M60 4 L45 27 L22 42 L37 19 Z"/>
+  <path fill="#fff" d="M17 45 L12 49 L5 58 L11 53 Z"/>
+  <path fill="#fff" d="M27 47 L24 52 L21 61 L26 54 Z"/>
+  <path fill="#fff" d="M13 36 L8 39 L2 45 L9 42 Z"/>
+</svg>
