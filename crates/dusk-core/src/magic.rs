@@ -1006,17 +1006,19 @@ impl World {
             return;
         }
         let r = roll(self.seed, self.tick, id.index() as u64, Purpose::Thorns);
-        let damage = lo + below(r, (hi - lo).max(0) as u32 + 1) as i32;
-        if let Some(s) = self.actors.get_mut(striker) {
-            s.body.health -= damage;
-        }
+        let rolled = lo + below(r, (hi - lo).max(0) as u32 + 1) as i32;
+        let damage = self
+            .deal(striker, crate::hit::Hit::physical(rolled))
+            .total();
         self.events.push(Event::Thorned {
             who: id,
             target: striker,
             damage,
         });
+        // A kill by thorns is the wearer's (`hit.rs`): laid to rest by its Last Rites, its flasks
+        // filled.
         if self.actors.get(striker).is_some_and(|s| s.body.health <= 0) {
-            self.kill(striker);
+            self.put_down(Some(id), striker);
         }
     }
 
@@ -1071,10 +1073,10 @@ impl World {
         self.shows(id, |a| a.shield.as_mut());
     }
 
-    /// The fire's harm and the holy harm a blow (or an arrow) from `id` on `target` adds, by what
-    /// its weapon gives (`Gifts`): each rolled from its least to its most. Holy harm is the dead's
-    /// only: a beast takes none.
-    pub(crate) fn elemental(&self, id: ActorId, target: ActorId, g: Gifts) -> (i32, i32) {
+    /// The fire's harm and the holy harm a blow (or an arrow) from `id` adds, by what its weapon
+    /// gives (`Gifts`): each rolled from its least to its most. What the one it lands on takes of
+    /// each is `World::takes`'s (`hit.rs`): holy harm is the dead's only.
+    pub(crate) fn elemental(&self, id: ActorId, _target: ActorId, g: Gifts) -> (i32, i32) {
         let r = roll(self.seed, self.tick, id.index() as u64, Purpose::Element);
         let pick = |(lo, hi): (i32, i32), r: u64| {
             if hi <= 0 {
@@ -1083,12 +1085,7 @@ impl World {
                 lo + below(r, (hi - lo).max(0) as u32 + 1) as i32
             }
         };
-        let holy = if self.is_wild(target) {
-            0
-        } else {
-            pick(g.holy, mix64(r))
-        };
-        (pick(g.fire, r), holy)
+        (pick(g.fire, r), pick(g.holy, mix64(r)))
     }
 
     /// A blow from `id` that did `damage` to `target`, by what its weapon gives: some of the harm

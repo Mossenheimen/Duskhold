@@ -1211,6 +1211,11 @@ fn the_graveyard_holds_skeletons_that_blades_glance_off_in_the_games_data() {
     let skeleton = d.creatures.iter().find(|c| c.id == "skeleton").unwrap();
     let s = skeleton.stats;
     assert_eq!(s.resist, [400, 1500, 700, 300], "blade, blunt, axe, spear");
+    assert_eq!(
+        s.elements,
+        [750, 500, 1000, 1000],
+        "fire, cold, lightning, holy"
+    );
     assert_eq!(s.get_up.chance, 0, "shattered, it stays down");
     assert_eq!((s.wounds[2], s.fever), (0, [0; 3]), "no bite, no fever");
     // A mace puts one down in two blows at worst; a sword takes at least three.
@@ -1247,6 +1252,39 @@ fn a_buildings_own_dead_must_be_a_creature_and_a_resistance_must_make_sense() {
     files.push(("creatures/dead.toml", &creature));
     let err = load(&folder("resist", &files)).unwrap_err();
     assert!(err.message.contains("resist"), "{err}");
+    // An element's too (`hit.rs`).
+    let creature = format!("{SHAMBLER}resist = {{ cold = -1.0 }}\n");
+    let mut files = test_files(PREFABS);
+    files.retain(|(path, _)| *path != "creatures/dead.toml");
+    files.push(("creatures/dead.toml", &creature));
+    let err = load(&folder("resist_cold", &files)).unwrap_err();
+    assert!(err.message.contains("resist"), "{err}");
+}
+
+#[test]
+fn the_deads_resistances_by_kind_load_in_the_games_data() {
+    let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
+    let takes = |id: &str| {
+        let c = data.defs.creatures.iter().find(|c| c.id == id).unwrap();
+        c.stats.elements
+    };
+    // Fire, cold, lightning, holy (the blend's: Path of Exile's resistances).
+    assert_eq!(
+        takes("shambler"),
+        [1250, 1000, 1000, 1000],
+        "dry flesh catches"
+    );
+    assert_eq!(takes("ghoul"), [1000; 4]);
+    assert_eq!(
+        takes("wight"),
+        [1500, 250, 1000, 1500],
+        "the barrow's own cold"
+    );
+    assert_eq!(
+        takes("wolf"),
+        [1250, 750, 1000, 1000],
+        "fur; and it fears fire"
+    );
 }
 
 #[test]

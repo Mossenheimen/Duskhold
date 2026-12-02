@@ -13,6 +13,7 @@ use crate::body::{Part, Wound, WoundKind};
 use crate::geom::{Dir8, TilePos};
 use crate::grid::{Edge, edge_owner};
 use crate::hash::{Purpose, below, roll};
+use crate::hit::{Element, Hit};
 use crate::skills::Skill;
 use crate::world::{Event, Sound, World, reaches};
 
@@ -843,26 +844,23 @@ impl World {
             .is_some_and(|t| self.light_at(t.pos) * 2 >= crate::light::FULL_LIGHT);
         let lit = if in_light { lit } else { 1000 };
         let sneak = if unaware { self.sneak_harm(id) } else { 1000 };
-        let damage = (i64::from(damage) * i64::from(resist) / 1000 * i64::from(lit) / 1000
+        let physical = (i64::from(damage) * i64::from(resist) / 1000 * i64::from(lit) / 1000
             * i64::from(sneak)
             / 1000) as i32;
         // And its weapon's fire and holy harm on top (`magic.rs`), whatever bone or armour made of
-        // the blow: holy harm on the dead only.
+        // the blow: as much as the one it lands on takes of each (`hit.rs`).
         let (fire, holy) = match kind {
             ActorKind::Character => self.elemental(id, target, gifts),
             ActorKind::Creature(_) => (0, 0),
         };
-        let damage = damage + fire + holy;
-        // Iron skin (a potion: `potion.rs`): less harm gets through, and the wound bleeds less.
+        // Iron skin (a potion: `potion.rs`): the wound bleeds less (and less harm gets through:
+        // `deal`'s).
         let kept = self.iron_kept(target);
-        let (damage, wound) = if kept < 1000 {
-            let less = |n: i64| n * i64::from(kept) / 1000;
-            (
-                less(i64::from(damage)) as i32,
-                wound.map(|(k, p, bleed)| (k, p, less(i64::from(bleed)) as u32)),
-            )
+        let wound = if kept < 1000 {
+            let less = |n: u32| (i64::from(n) * i64::from(kept) / 1000) as u32;
+            wound.map(|(k, p, bleed)| (k, p, less(bleed)))
         } else {
-            (damage, wound)
+            wound
         };
         if unaware {
             self.events.push(Event::SneakAttack { who: id, target });
@@ -886,17 +884,26 @@ impl World {
             let odds = creature.map_or(0, |c| c.fever[k as usize]);
             below(roll(seed, tick, who, Purpose::Fever), 10_000) < odds
         });
-        if let Some(t) = self.actors.get_mut(target) {
-            t.body.health -= damage;
-            if let Some((kind, part, bleeding)) = wound {
-                t.body.wounds.push(Wound {
-                    part,
-                    kind,
-                    bleeding,
-                    bandaged: false,
-                    heal_left: self.rules.needs.wound_heal[kind as usize],
-                });
-            }
+        // The hit lands (`hit.rs`).
+        let hit = Hit::physical(physical)
+            .with(Element::Fire, fire)
+            .with(Element::Holy, holy);
+        let dealt = self.deal(target, hit);
+        let (damage, fire, holy) = (
+            dealt.total(),
+            dealt.element(Element::Fire),
+            dealt.element(Element::Holy),
+        );
+        if let Some(t) = self.actors.get_mut(target)
+            && let Some((kind, part, bleeding)) = wound
+        {
+            t.body.wounds.push(Wound {
+                part,
+                kind,
+                bleeding,
+                bandaged: false,
+                heal_left: self.rules.needs.wound_heal[kind as usize],
+            });
         }
         match turned {
             Some((piece, part)) => self.turned(target, id, piece, part),
@@ -966,11 +973,9 @@ impl World {
             self.wear(id);
         }
         if self.actors.get(target).is_some_and(|t| t.body.health <= 0) {
-            self.kill(target);
-            // Put down with a Hallowed weapon (`magic.rs`), or by one with Last Rites
+            // Put down (`hit.rs`): with a Hallowed weapon (`magic.rs`), or by one with Last Rites
             // (`faith.rs`), it stays down.
-            self.put_to_rest(id, target);
-            self.charge_flasks(id, target);
+            self.put_down(Some(id), target);
             // And what its weapon gives a kill (`magic.rs`): a pyre, dread eased.
             self.gifted_kill(id, target, gifts);
             // Cleave: a blow that puts one down carries on into another beside you, once a swing,
@@ -1313,14 +1318,15 @@ impl World {
             for w in &mut a.body.wounds {
                 w.bleeding = w.bleeding.saturating_sub(1);
             }
+            let now = a.body.exhausted;
+            // Each bleeding wound's harm on the beat: harm over time (`hit.rs`).
             if bleeding > 0 && tick.is_multiple_of(u64::from(c.bleed_every.max(1))) {
-                a.body.health -= bleeding * c.bleed_damage;
+                self.deal(id, Hit::physical(bleeding * c.bleed_damage).over_time());
             }
-            let (now, dead) = (a.body.exhausted, a.body.health <= 0);
             if now && !was {
                 self.events.push(Event::Exhausted { who: id });
             }
-            if dead {
+            if self.actors.get(id).is_some_and(|a| a.body.health <= 0) {
                 self.kill(id);
             }
         }

@@ -47,10 +47,12 @@ pub enum Stat {
     FlaskCharges,
     /// What a flask gives back.
     FlaskRecovery,
+    /// The harm any hit does you (`hit.rs`): a shock's "increased damage taken".
+    DamageTaken,
 }
 
 impl Stat {
-    pub const ALL: [Stat; 13] = [
+    pub const ALL: [Stat; 14] = [
         Stat::MoveSpeed,
         Stat::AttackSpeed,
         Stat::CastSpeed,
@@ -64,6 +66,7 @@ impl Stat {
         Stat::DodgeCost,
         Stat::FlaskCharges,
         Stat::FlaskRecovery,
+        Stat::DamageTaken,
     ];
 
     /// Its name in the data (`properties.toml`, `talents.toml`).
@@ -82,6 +85,7 @@ impl Stat {
             Stat::DodgeCost => "dodge_cost",
             Stat::FlaskCharges => "flask_charges",
             Stat::FlaskRecovery => "flask_recovery",
+            Stat::DamageTaken => "damage_taken",
         }
     }
 
@@ -106,6 +110,7 @@ impl Stat {
             Stat::DodgeCost => "stamina a roll costs",
             Stat::FlaskCharges => "flask charges gained",
             Stat::FlaskRecovery => "flask recovery",
+            Stat::DamageTaken => "damage taken",
         }
     }
 

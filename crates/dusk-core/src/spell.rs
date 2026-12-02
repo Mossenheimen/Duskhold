@@ -39,6 +39,7 @@
 use crate::actor::{ActionKind, ActorId};
 use crate::geom::{Dir8, TilePos};
 use crate::hash::{Purpose, below, roll};
+use crate::hit::{Element, Hit};
 use crate::senses::line_of_sight;
 use crate::skills::{On, Skill};
 use crate::world::{Event, Sound, World};
@@ -408,13 +409,12 @@ impl World {
         lo + below(r, span) as i32
     }
 
-    /// Fire from `id`'s spell burns `target` for `damage`: it breaks off a wind-up (sets a
-    /// spell's words back), startles it, ends a turning and wakes it; put down, it's laid to
-    /// rest as `id`'s kills are, and its body burns.
+    /// Fire from `id`'s spell burns `target` for `damage`, as much as it takes of fire (`hit.rs`):
+    /// it breaks off a wind-up (sets a spell's words back), startles it, ends a turning and wakes
+    /// it; put down, it's `id`'s kill, and its body burns.
     fn scorch(&mut self, id: ActorId, target: ActorId, damage: i32) {
-        if let Some(t) = self.actors.get_mut(target) {
-            t.body.health -= damage;
-        }
+        let dealt = self.deal(target, Hit::of(Element::Fire, damage));
+        let damage = dealt.total();
         self.interrupt(target);
         self.startle_by(target, id);
         self.unturn(target, id);
@@ -425,9 +425,7 @@ impl World {
             damage,
         });
         if self.actors.get(target).is_some_and(|t| t.body.health <= 0) {
-            self.kill(target);
-            self.put_to_rest(id, target);
-            self.charge_flasks(id, target);
+            self.put_down(Some(id), target);
             if self.burnable(target) {
                 self.set_alight(target);
             }

@@ -1,5 +1,10 @@
 # The Hushlands' dead. They hunt by sound first, and see a little.
 #
+# resist: what a kind takes of a blow by weapon (blade, blunt, axe, spear) and of each element's
+# harm (fire, cold, lightning, holy; the core's hit.rs), 1.0 all of it, 0.5 half, 1.5 half again:
+# Path of Exile's resistances. Left out, all of it. Holy harm is the dead's only: the wild take
+# none, whatever their table says.
+#
 # Tuned after the second playtest (2026-11-17; the first: "Enemies may also be overtuned. I
 # struggled to kill a few in a row"), with `dusk-cli fight`: a Fighter with a cudgel, standing and
 # swinging and nothing else, puts down three shamblers coming at once 87 times in 100 (31 before,
@@ -32,6 +37,7 @@ attack = { wind_up = 1.2, recovery = 0.6, hit = 0.4, noise = 3 }
 groan = 10
 wounds = { scratch = 0.7, laceration = 0.25, bite = 0.05 }   # what a hit leaves
 thump = [2, 4]        # what a blow does to a shut door in its way (rules.toml, [door])
+resist = { fire = 1.25 }   # dry dead flesh catches: fire burns it a quarter more
 # Put down, two in five get up again half a day to a day and a half later, unless burned (rules.toml,
 # [burning]); the rest stay down (all got up until the second playtest: "I don't so much care about
 # stopping zombies from getting up"). It gets up once: put down a second time, it stays down.
@@ -90,6 +96,7 @@ groan = 0
 wounds = { scratch = 0.4, laceration = 0.45, bite = 0.15 }
 thump = [3, 5]
 turned = 0.5          # your own dead, and stubborn: a holy symbol holds it half as long
+resist = { cold = 0.75, holy = 1.25 }   # in your own gear, and the more undone by the holy
 
 # The graveyard's (prefabs/graveyard.toml): the town's old dead, bone and nothing else. A blade
 # finds little to cut and a spear less to pierce, but a blunt weapon shatters them: the reason to
@@ -116,7 +123,9 @@ attack = { wind_up = 1.1, recovery = 0.6, hit = 0.55, noise = 3 }   # a bony han
 groan = 0
 wounds = { scratch = 0.55, laceration = 0.45, bite = 0.0 }
 thump = [2, 3]
-resist = { blade = 0.4, spear = 0.3, axe = 0.7, blunt = 1.5 }   # what it takes of a blow, by weapon
+# What it takes of a blow, by weapon, and of the elements: bone chars slowly, and there's no
+# flesh for the cold to bite.
+resist = { blade = 0.4, spear = 0.3, axe = 0.7, blunt = 1.5, fire = 0.75, cold = 0.5 }
 bleeds = false        # bone has no blood: an axe's blow leaves it no bleeding wound
 
 # The barrows' (prefabs/barrow.toml): the night's own. By day it lies still in its barrow, and the
@@ -148,6 +157,9 @@ douses = 4            # lights and fires within this many tiles go out
 dread = 25            # points of dread it adds near you, over one of the dead's
 lit_harm = 2.0        # what it takes of a blow in the light
 turned = 0.5          # old and strong: turned (rules.toml's [faith]) for half as long
+# The barrow's own cold: frost barely bites it, and the fire it shuns, as it shuns the light,
+# burns it half again; the holy undoes it.
+resist = { cold = 0.25, fire = 1.5, holy = 1.5 }
 wears = "barrow_mail" # neck to knee (items/armour.toml): a blade skids off it; bring a spear or a
                       # mace. It's left where the wight falls.
 
@@ -203,5 +215,6 @@ wounds = { scratch = 0.3, laceration = 0.5, bite = 0.2 }
 thump = [0, 0]        # it can't beat a door down
 blood = 8             # tiles it smells each bleeding wound from
 dread = 5             # points of dread over any of the dead's
+resist = { cold = 0.75, fire = 1.25 }   # thick fur against the cold; and it fears fire
 wild = true
 butcher = { item = "wolf_pelt", count = 1, time = 15.0 }

@@ -970,6 +970,15 @@ struct ResistFile {
     axe: f64,
     #[serde(default = "whole")]
     spear: f64,
+    /// And of each element's harm (the core's `hit.rs`).
+    #[serde(default = "whole")]
+    fire: f64,
+    #[serde(default = "whole")]
+    cold: f64,
+    #[serde(default = "whole")]
+    lightning: f64,
+    #[serde(default = "whole")]
+    holy: f64,
 }
 
 fn whole() -> f64 {
@@ -1202,15 +1211,25 @@ fn to_creatures(
             ],
             None => [0; 3],
         };
-        let resist = match &c.resist {
+        let (resist, elements) = match &c.resist {
             Some(r) => {
-                let all = [r.blade, r.blunt, r.axe, r.spear];
-                if all.iter().any(|x| !(0.0..=4.0).contains(x)) {
-                    return Err(bad("resist: what it takes of a blow is from 0 to 4"));
+                let blows = [r.blade, r.blunt, r.axe, r.spear];
+                let elements = [r.fire, r.cold, r.lightning, r.holy];
+                if blows
+                    .iter()
+                    .chain(&elements)
+                    .any(|x| !(0.0..=4.0).contains(x))
+                {
+                    return Err(bad(
+                        "resist: what it takes of a blow or an element is from 0 to 4",
+                    ));
                 }
-                all.map(|x| (x * 1000.0).round() as u32)
+                (
+                    blows.map(|x| (x * 1000.0).round() as u32),
+                    elements.map(|x| (x * 1000.0).round() as u32),
+                )
             }
-            None => [1000; 4],
+            None => ([1000; 4], [1000; 4]),
         };
         if c.douses < 0 || !(0.0..=100.0).contains(&c.dread) || !(0.0..=4.0).contains(&c.lit_harm) {
             return Err(bad(
@@ -1267,6 +1286,7 @@ fn to_creatures(
                 get_up,
                 douses: c.douses,
                 resist,
+                elements,
                 nocturnal: c.nocturnal,
                 dread: (c.dread * 1000.0).round() as i32,
                 lit_harm: (c.lit_harm * 1000.0).round() as u32,

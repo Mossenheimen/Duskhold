@@ -14,9 +14,9 @@ use dusk_core::quality::{CRUDE, FINE, MASTERWORK, PLAIN};
 use dusk_core::shield::Guard;
 use dusk_core::world::Swing;
 use dusk_core::{
-    ActorId, ActorKind, Armour, CardLine, CardStyle, Defs, Event, Fits, GetUp, HANDS, Holdout,
-    Intent, Item, ItemDef, ItemKind, LootEntry, LootTable, Magic, NoDeal, Part, Property, Raises,
-    Remains, Skill, ThingNames, Tile, TilePos, Unique, World, WoundKind,
+    ActorId, ActorKind, Armour, CardLine, CardStyle, Defs, Draught, Effect, Event, Fits, GetUp,
+    HANDS, Holdout, Intent, Item, ItemDef, ItemKind, LootEntry, LootTable, Magic, NoDeal, Part,
+    Property, Raises, Remains, Skill, ThingNames, Tile, TilePos, Unique, World, WoundKind,
 };
 
 const COIN: u16 = 0;
@@ -1739,6 +1739,66 @@ fn a_unique_pieces_thorns_hurt_whatever_strikes_you_and_can_put_it_down() {
     assert_eq!(thorned(&seen, me, z), [20]);
     assert!(w.actor(z).unwrap().dead);
     assert!(seen.contains(&Event::Died { who: z }));
+}
+
+#[test]
+fn a_kill_by_thorns_is_the_wearers_and_fills_its_flasks() {
+    let sting = Property {
+        thorns: (20, 20),
+        ..on(Fits::Armour, "Sting")
+    };
+    let (mut w, me, piece) = field_with_unique(CAP, sting);
+    // A flask of life on the belt, with a drink drunk from it.
+    let mut d = (*w.defs).clone();
+    let flask = d.items.len() as u16;
+    d.items.push(ItemDef {
+        id: "life_flask".into(),
+        name: "life flask".into(),
+        weight: 500,
+        stack: 1,
+        kind: ItemKind::Potion(Draught {
+            charges: 60,
+            per_use: 20,
+            effect: Effect::Life,
+            amount: 100,
+            lasts: 10,
+            time: 5,
+        }),
+        worth: 0,
+    });
+    w.defs = Arc::new(d);
+    w.give(me, piece);
+    put_on(&mut w, me, CAP);
+    assert!(w.give(me, Item::new(flask, 1)));
+    let s = slot(&w, me, flask);
+    w.intent(
+        me,
+        Intent::Belt {
+            slot: s,
+            def: flask,
+        },
+    );
+    run(&mut w, 15);
+    let s = slot(&w, me, flask);
+    w.intent(
+        me,
+        Intent::Use {
+            slot: s,
+            def: flask,
+        },
+    );
+    run(&mut w, 20);
+    let spent = |w: &World| w.actor(me).unwrap().items[slot(w, me, flask) as usize].spent;
+    assert_eq!(spent(&w), 20);
+    // A weak one: its first blow puts it down on your thorns, and that's your kill (`hit.rs`).
+    let c = w.creature_mut(0);
+    (c.health, c.attack.hit) = (15, 10_000);
+    let z = w
+        .spawn(ActorKind::Creature(0), TilePos::new(0, 1, 0))
+        .unwrap();
+    run(&mut w, 60);
+    assert!(w.actor(z).unwrap().dead);
+    assert_eq!(spent(&w), 14, "a kill's six charges back");
 }
 
 #[test]

@@ -84,7 +84,7 @@ The user (2026-12-02): "Please develop the game architecture and gameplay mechan
   | Spirit, and lasting buffs | Later: an oath's or a shard's lasting blessing, set aside from faith or mana |
 
 - **What stays Zomboid's:** needs, wounds by part, the stagger, timed actions with tells (a skill is a timed action too, and its wind-up is its tell), noise and light, crowds, barricades and bases, food and tools running short, one life and its revenant, learning by doing.
-- **The order** is `BACKLOG.md`'s queue: its first wave the dodge roll and flasks, on the first foundation, stats and modifiers (`ARCHITECTURE.md`); then hits, statuses and the elements; then skills as data and the shards.
+- **The order** is `BACKLOG.md`'s queue: its first wave the dodge roll and flasks, on the first foundation, stats and modifiers (`ARCHITECTURE.md`; built 2026-12-02); then hits, statuses and the elements (one hit and the dead's resistances by kind built 2026-12-02: a shambler's dry flesh takes a quarter more of fire, a skeleton's bone half of cold and three quarters of fire, a wight a quarter of cold and half again of fire and holy, a wolf's fur three quarters of cold); then skills as data and the shards.
 
 ## The pitch
 

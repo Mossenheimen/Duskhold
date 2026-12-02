@@ -24,6 +24,7 @@ use crate::actor::{ActionKind, ActorId};
 use crate::barricade::spend;
 use crate::geom::{Dir8, TilePos};
 use crate::hash::{Purpose, below, roll};
+use crate::hit::{Element, Hit};
 use crate::items::{Item, ItemKind};
 use crate::magic::Gifts;
 use crate::senses::walk_line;
@@ -212,14 +213,20 @@ impl World {
         } else {
             rolled
         };
-        let damage =
+        let physical =
             (i64::from(rolled) * i64::from(resist) / 1000 * i64::from(sneak) / 1000) as i32;
-        // And the bow's fire and holy harm on top, whatever bone or mail made of the arrow.
+        // And the bow's fire and holy harm on top, whatever bone or mail made of the arrow: the
+        // hit lands (`hit.rs`).
         let (fire, holy) = self.elemental(id, target, gifts);
-        let damage = damage + fire + holy;
-        if let Some(t) = self.actors.get_mut(target) {
-            t.body.health -= damage;
-        }
+        let hit = Hit::physical(physical)
+            .with(Element::Fire, fire)
+            .with(Element::Holy, holy);
+        let dealt = self.deal(target, hit);
+        let (damage, fire, holy) = (
+            dealt.total(),
+            dealt.element(Element::Fire),
+            dealt.element(Element::Holy),
+        );
         if let Some((piece, part)) = turned {
             self.turned(target, id, piece, part);
         }
@@ -254,10 +261,8 @@ impl World {
         let whole = below(roll(self.seed, tick, who, Purpose::Arrow), 10_000) >= r.breaks;
         let put_down = self.actors.get(target).is_some_and(|t| t.body.health <= 0);
         if put_down {
-            self.kill(target);
-            // With Last Rites, what an arrow puts down stays down too (`faith.rs`).
-            self.put_to_rest(id, target);
-            self.charge_flasks(id, target);
+            // With Last Rites, what an arrow puts down stays down too (`hit.rs`, `faith.rs`).
+            self.put_down(Some(id), target);
             self.gifted_kill(id, target, gifts);
         }
         // A bow that pierces: the arrow goes on past the one it put down, and lands (or breaks)

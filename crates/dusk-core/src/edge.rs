@@ -115,9 +115,11 @@ impl World {
             }
             a.body.wounds.retain(|w| w.bleeding > 0);
             if bleeding > 0 && beat {
-                a.body.health -= bleeding * c.bleed_damage;
-                if a.body.health <= 0 {
-                    self.kill(id);
+                // Harm over time (`hit.rs`): whose blow bled it isn't kept, so it's nobody's kill.
+                let hit = crate::hit::Hit::physical(bleeding * c.bleed_damage).over_time();
+                self.deal(id, hit);
+                if self.actors.get(id).is_some_and(|a| a.body.health <= 0) {
+                    self.put_down(None, id);
                 }
             }
         }
