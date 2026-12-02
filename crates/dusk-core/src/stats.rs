@@ -6,8 +6,9 @@
 //!   units), increased (all of them summed, then applied once), and more (each multiplying in
 //!   turn). Reduced and less are the same with a minus.
 //! - **Their sources:** gear's properties (what's in hand, on the arm and worn: `Property::mods`,
-//!   rolled within their tier as the rest of a property is) and talents (`Talent::mods`) now;
-//!   statuses, passives, shards and oaths as they come.
+//!   rolled within their tier as the rest of a property is), talents (`Talent::mods`) and
+//!   statuses (`status.rs`: a chill's less speed, a shock's more harm taken) now; passives, shards
+//!   and oaths as they come.
 //! - **Each system works its number out as before, then asks `World::stat`** for what the
 //!   sources make of it; with no source naming a stat, nothing changes. A new number a build can
 //!   change goes through here from the start.
@@ -200,7 +201,7 @@ pub fn apply(base: i64, mods: &[Modifier], stats: &[Stat]) -> i64 {
 
 impl World {
     /// Every modifier `id` has, from every source, in a fixed order: what's in its hand, on its
-    /// arm and worn (in the order put on), then its talents.
+    /// arm and worn (in the order put on), then its talents, then its statuses.
     pub fn modifiers(&self, id: ActorId) -> Vec<Modifier> {
         let Some(a) = self.actors.get(id) else {
             return Vec::new();
@@ -213,6 +214,9 @@ impl World {
         }
         for t in self.talents_of(id) {
             out.extend_from_slice(&t.mods);
+        }
+        for s in &a.statuses {
+            s.modifiers(&mut out);
         }
         out
     }

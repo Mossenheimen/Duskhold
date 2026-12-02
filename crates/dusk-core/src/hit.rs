@@ -8,11 +8,14 @@
 //!   character's own, `combat.rs`). Each element's harm is what the one it lands on takes of it
 //!   (its kind's `Creature::elements`: the dead's resistances by kind; holy harm is the dead's
 //!   only), then what the stats make of all of it (`Stat::DamageTaken`), then iron skin (a
-//!   potion's, on a hit, not on harm over time); the health goes. What it did comes back, for the
-//!   events each caller tells.
-//! - **`World::put_down` is how any of it kills:** the body dies, and if a character brought it
-//!   down it's that one's kill, laid to rest by its Last Rites or a Hallowed weapon (`faith.rs`)
-//!   and filling its flasks (`potion.rs`), whatever did it: a blow, an arrow, a spell or thorns.
+//!   potion's); the health goes, and the elements bring on their ailments (`status.rs`). Harm
+//!   over time (bleeding, a burn) is worked out from harm that already got through: neither what
+//!   it takes of an element nor iron skin lessens it again, and it brings on nothing. What it did
+//!   comes back, for the events each caller tells.
+//! - **`World::put_down` is how any of it kills:** the body dies (put down frozen, it shatters
+//!   and never gets up: `status.rs`), and if a character brought it down it's that one's kill,
+//!   laid to rest by its Last Rites or a Hallowed weapon (`faith.rs`) and filling its flasks
+//!   (`potion.rs`), whatever did it: a blow, an arrow, a spell, thorns or a burn.
 
 use crate::actor::ActorId;
 use crate::stats::Stat;
@@ -114,19 +117,23 @@ impl World {
             .map_or(1000, |c| c.elements[element as usize])
     }
 
-    /// `hit` lands on `target`: each element as much as it takes of it, then all of it as the
-    /// stats make what it takes (`Stat::DamageTaken`: a shock's more), then less of a hit for iron
-    /// skin; its health goes. What got through, by kind. Nothing on the dead. (The rules' own way
-    /// in, and tools' and tests': it tells nothing and kills nobody, as each caller does that.)
-    pub fn deal(&mut self, target: ActorId, hit: Hit) -> Hit {
+    /// `hit` from `by` lands on `target`: each element as much as it takes of it, then all of it
+    /// as the stats make what it takes (`Stat::DamageTaken`: a shock's more), then less of a hit
+    /// for iron skin; its health goes, and if it's still standing, the elements bring on their
+    /// ailments (`World::afflict`). Harm over time is only `DamageTaken`'s. What got through, by
+    /// kind; nothing on the dead. (The rules' own way in, and tools' and tests': it tells nothing
+    /// and kills nobody, as each caller does that.)
+    pub fn deal(&mut self, by: Option<ActorId>, target: ActorId, hit: Hit) -> Hit {
         if self.actors.get(target).is_none_or(|t| t.dead) {
             return Hit::default();
         }
         let mut dealt = hit;
-        for e in Element::ALL {
-            let n = &mut dealt.elements[e as usize];
-            if *n != 0 {
-                *n = (i64::from(*n) * i64::from(self.takes(target, e)) / 1000) as i32;
+        if !hit.over_time {
+            for e in Element::ALL {
+                let n = &mut dealt.elements[e as usize];
+                if *n != 0 {
+                    *n = (i64::from(*n) * i64::from(self.takes(target, e)) / 1000) as i32;
+                }
             }
         }
         let taken = self.stat(target, &[Stat::DamageTaken], 1000);
@@ -141,8 +148,15 @@ impl World {
             dealt.elements.iter_mut().for_each(scale);
         }
         let total = dealt.total();
-        if let Some(t) = self.actors.get_mut(target) {
-            t.body.health -= total;
+        let standing = match self.actors.get_mut(target) {
+            Some(t) => {
+                t.body.health -= total;
+                t.body.health > 0
+            }
+            None => false,
+        };
+        if standing {
+            self.afflict(by, target, dealt);
         }
         dealt
     }
@@ -151,7 +165,11 @@ impl World {
     /// one's kill: laid to rest by its Last Rites or a Hallowed weapon (`faith.rs`), and filling
     /// its flasks (`potion.rs`).
     pub(crate) fn put_down(&mut self, by: Option<ActorId>, target: ActorId) {
+        let frozen = self.is_frozen(target);
         self.kill(target);
+        if frozen {
+            self.shatter(target);
+        }
         let Some(by) = by.filter(|&b| self.actors.get(b).is_some_and(|a| a.kind.is_character()))
         else {
             return;

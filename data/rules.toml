@@ -160,6 +160,23 @@ bleeding = 0.5        # health a second for each wound that's bleeding
 time = 0.5            # seconds
 pace = 0.5            # what's left of your pace meanwhile
 
+[ailments]
+# The elements' ailments (Path of Exile 2's; the blend's; the core's status.rs), each by how much
+# of the health of the one it lands on a hit's harm of that element was (Path of Exile 2's ailment
+# threshold is its life).
+ignite = 1.0        # fire: the chance a hit for all its health sets it burning (half: half the chance)
+burn = 0.8          # a burn does this share of the hit's fire again
+burn_time = 4.0     #   over these seconds
+chill = 1.0         # cold: every hit slows it, its pace, swings and words, by this share of its health
+chill_most = 0.5    #   at most half
+chill_time = 2.0
+frost = 2.0         # and builds up twice the cold as frost: frost that reaches its health freezes it
+frost_time = 3.0    #   frost with no more cold fades after these seconds
+freeze_time = 2.0   #   frozen still (a blow always lands; put down frozen, it shatters)
+shock = 1.0         # lightning: the chance a hit for all its health shocks it
+shocked = 0.2       #   shocked, every hit on it does a fifth more
+shock_time = 4.0
+
 [flask]
 # Flasks (Path of Exile 2's; the blend): kept, not drunk away; each kill you make fills every flask
 # on your belt by this many charges (a rare's, `rare` times as many), and a holdout's hallowed

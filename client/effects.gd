@@ -24,6 +24,7 @@ extends Node3D
 
 const Look = preload("res://look.gd")
 const Spell = preload("res://codes.gd").Spell
+const Ailment = preload("res://codes.gd").Ailment
 
 ## How fast a fireball flies to its spot, in tiles a second: quick, but seen.
 const BOLT_SPEED := 24.0
@@ -191,6 +192,24 @@ func sear(at: Vector3, kind: int) -> void:
 		_burst(at + Vector3(0, 1.0, 0), Look.FIRE, [12, 0.5, 0.9, 2.5, 0.2, 0.16])
 	if kind & 2:
 		_burst(at + Vector3(0, 1.1, 0), Look.HOLY, [12, 0.7, 1.3, 1.0, 0.3, 0.14])
+
+
+## An ailment begun on one (`bit`, codes.gd's Ailment: status.rs): a burn catching, a puff of
+## flame; a freeze, frost bursting off it and settling; a shock, sparks jumping off it.
+func ailment(at: Vector3, bit: int) -> void:
+	if bit == Ailment.BURNING:
+		_burst(at + Vector3(0, 0.9, 0), Look.FIRE, [16, 0.6, 1.4, 2.0, 0.25, 0.18])
+	elif bit == Ailment.FROZEN:
+		_burst(at + Vector3(0, 0.9, 0), Look.COLD, [20, 0.9, 1.6, -1.5, 0.3, 0.12])
+	elif bit == Ailment.SHOCKED:
+		var sparks := _burst(at + Vector3(0, 1.0, 0), Look.SHOCK, [14, 0.3, 3.0, -6.0, 0.15, 0.08])
+		sparks.radial_accel_min = 6.0
+		sparks.radial_accel_max = 10.0
+
+
+## One put down frozen, shattering (status.rs): shards of ice flung out, falling.
+func shatter(at: Vector3) -> void:
+	_burst(at + Vector3(0, 0.8, 0), Look.COLD, [26, 0.9, 3.2, -9.0, 0.3, 0.12], true)
 
 
 ## A sneak attack: a sharp burst where it lands, out fast and gone.

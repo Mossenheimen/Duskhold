@@ -185,6 +185,8 @@ Ghouls and skeletons are close in colour on purpose. Their posture tells them ap
 | `magic.cursed` | `#E07A7A` | a curse's numbers on a card; it says "(curse)" in words too, so colour isn't the only cue | |
 | `magic.arcane` | `#B3A6FF` | a Wizard's: its mana bar, a Light spell's light, a Silence's ring, a readied spell in the panel and on the bar (its slot's edge), a spell's glyph and cost on the bar | |
 | `magic.fog` | `#B8BEC7` at 50% | a Fog spell's cloud | |
+| `element.cold` | `#9ED8F5` | cold's (`status.rs`, since 2026-12-02): a chill's tint on a body, frost, a freeze, ice shattering | |
+| `element.shock` | `#F5EE8C` | lightning's: a shock's pale glow on a body and its sparks | |
 
 ### Bars and moodles
 
@@ -636,6 +638,7 @@ A power or a spell as it happens: glowing motes, rings and a flash of light, bri
 
 **Today** (2026-11-13): `client/effects.gd`, from the core's events, and each actor's pose and glow (`actor_view.gd`'s `POSES`).
 - **The dodge roll** (since 2026-12-02): tucked low and pitched forward (`actor_view.gd`'s pose), a low puff of dust where it set off (`effects.gd`'s `dust`).
+- **Ailments** (since 2026-12-02; `status.rs`; `actor_view.gd`'s `show_ailments`, from `DuskWorld.actor_ailments`): drawn on the body while they last. Cold tints it toward `element.cold`: frost a little, a chill more, frozen all but white and faintly lit, so it reads at night, frost motes drifting down. A burn lights it in flickering fire (`fire.ember`), flames rising off it and a fire's light thrown round it (no shadows), as a burning body's. A shock lights it `element.shock`, pulsing gently at 2 Hz (steady with fewer flashes), sparks jumping off it. One kind of mote at a time, the strongest's. As one begins: a puff of flame, a burst of frost, a jump of sparks (`effects.gd`'s `ailment`); one put down frozen flings ice out as it shatters (`shatter`). News when one is on you.
 - **Spells:** a Light's pale motes rise from its spot; a Silence's ring draws in to it; a Fog puffs out; a Fireball flies from the hand as a trail of fire, then flashes, with flames, embers falling, smoke rising and an ember ring out to its reach; a Firebolt flies quicker and smaller, to where it stopped, and bursts small; a Fire Nova throws a ring of fire out from you, the flames flung outward, a flash. The words set back by a blow: some motes fall away (until the second playtest, broken, and all of them). While the words are said, the Wizard glows arcane, leaning back, motes rising round it.
 - **The Cleric's:** turning sends a holy wave out to as far as it reaches (`DuskWorld.turn_reach()`, its talents in it); prayer and consecration lift holy motes from the body, a ward puts them on the door. Mending lifts motes in good's green.
 - **The Fighter's:** the Second Wind blows a breath out round you.

@@ -30,6 +30,7 @@ const TURNED := Look.HOLY
 const State = preload("res://codes.gd").State
 const Remains = preload("res://codes.gd").Remains
 const Action = preload("res://codes.gd").Action
+const Ailment = preload("res://codes.gd").Ailment
 const Effects = preload("res://effects.gd")
 ## No glow: a colour with nothing to it.
 const NO_GLOW := Color(0, 0, 0, 0)
@@ -59,6 +60,8 @@ const POSES := {
 	Action.DODGE: [-48.0, 0.62, NO_GLOW],  # tucked low and pitched forward, rolling
 }
 const FIRE := Look.EMBER
+const COLD := Look.COLD
+const SHOCK := Look.SHOCK
 const CINDERS := Look.ASH
 ## How far a burning body's light reaches, in tiles: rules.toml's [burning] light, plus a tile
 ## for the falloff (as the torch is drawn).
@@ -83,6 +86,9 @@ var _size := 1.0  # the body's own scale (a rare's is bigger)
 var _low := 1.0  # how low it goes now: 1 standing, eased toward a pose's
 var _glow := NO_GLOW  # a power's glow, while it's called on
 var _aura: CPUParticles3D  # motes rising round it while it glows, made the first time
+var _ailments := 0  # its ailments as last drawn (codes.gd's Ailment bits)
+var _tinted := -1  # the state it was in as they were drawn: a new pose's colours are redrawn
+var _ailing := {}  # each kind of ailment's motes (flames, sparks, frost), made the first time
 
 
 ## A rare: its name over its head, in the gold of a named thing, and a little bigger than its
@@ -266,6 +272,120 @@ func _show_glow(colour: Color) -> void:
 	_aura.emitting = true
 
 
+## Its ailments (DuskWorld.actor_ailments(): a mask of codes.gd's Ailment bits; status.rs), drawn
+## on it. Cold tints it toward ice: frost a little, a chill more, frozen all but white and faintly
+## lit, so it reads at night. A burn lights it in flickering flame and throws a light round it; a
+## shock lights it pale yellow, gently pulsing (steady with fewer flashes). One kind of mote at a
+## time, the strongest's: flames rising, else sparks jumping, else frost drifting down.
+func show_ailments(mask: int, _delta: float) -> void:
+	if mask != _ailments or _state != _tinted:
+		_ailments = mask
+		_tinted = _state
+		_draw_ailments()
+	if mask == 0:
+		return
+	# Each body on its own beat (its place in the world), as a burning body's.
+	var now := Time.get_ticks_msec() / 1000.0 + position.x * 0.37 + position.z * 0.61
+	if mask & Ailment.BURNING:
+		var flicker := 1.0 + 0.15 * sin(now * 13.0) + 0.08 * sin(now * 29.0)
+		_skin.emission_energy_multiplier = 1.1 * flicker
+		if _fire != null:
+			_fire.light_energy = 1.6 * flicker
+	elif mask & Ailment.SHOCKED:
+		var pulse := 0.0 if Look.reduce_motion else 0.25 * sin(now * TAU * 2.0)
+		_skin.emission_energy_multiplier = 0.7 + pulse
+
+
+## Its colours, light and motes for the ailments on it now (`show_ailments`).
+func _draw_ailments() -> void:
+	if _state == State.DEAD:
+		_show_ailment_motes(NO_GLOW)
+		return  # a body's own colours: its pose and its remains say them
+	var cold := 0.0
+	if _ailments & Ailment.FROZEN:
+		cold = 0.75
+	elif _ailments & Ailment.CHILLED:
+		cold = 0.4
+	elif _ailments & Ailment.FROST:
+		cold = 0.15
+	_skin.albedo_color = _colour.lerp(COLD, cold)
+	var burning := (_ailments & Ailment.BURNING) != 0
+	var lit := NO_GLOW
+	if burning:
+		lit = FIRE
+	elif _ailments & Ailment.SHOCKED:
+		lit = SHOCK
+	elif _ailments & Ailment.FROZEN:
+		lit = COLD
+	if lit.a > 0.0:
+		_skin.emission_enabled = true
+		_skin.emission = lit
+		_skin.emission_energy_multiplier = 0.35
+	elif _glow.a == 0.0 and _remains != Remains.BURNING:
+		_skin.emission_enabled = false
+	if burning:
+		_light_fire()
+	if _fire != null:
+		_fire.visible = burning or _remains == Remains.BURNING
+	var motes := NO_GLOW
+	if burning:
+		motes = FIRE
+	elif _ailments & Ailment.SHOCKED:
+		motes = SHOCK
+	elif _ailments & (Ailment.FROZEN | Ailment.CHILLED):
+		motes = COLD
+	_show_ailment_motes(motes)
+
+
+## Flames, sparks or frost (by `colour`: FIRE, SHOCK or COLD) coming off it, or none (NO_GLOW).
+func _show_ailment_motes(colour: Color) -> void:
+	for kind: Color in _ailing:
+		_ailing[kind].emitting = kind == colour
+	if colour.a == 0.0 or _ailing.has(colour):
+		return
+	# [amount, lifetime, speed least and most, gravity, spread, size least and most]
+	var shape: Array = [16, 0.6, 1.0, 1.8, 1.6, 20.0, 0.14, 0.22]
+	if colour == SHOCK:
+		shape = [10, 0.25, 1.5, 3.0, -4.0, 180.0, 0.06, 0.1]
+	elif colour == COLD:
+		shape = [6, 1.2, 0.1, 0.3, -0.25, 60.0, 0.08, 0.14]
+	var motes := CPUParticles3D.new()
+	motes.amount = maxi(1, int(shape[0]) / (2 if Look.reduce_motion else 1))
+	motes.lifetime = shape[1]
+	motes.mesh = Effects.dot()
+	motes.material_override = Effects.mote()
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	motes.emission_sphere_radius = 0.3
+	motes.direction = Vector3.UP
+	motes.spread = shape[5]
+	motes.initial_velocity_min = shape[2]
+	motes.initial_velocity_max = shape[3]
+	motes.gravity = Vector3(0, shape[4], 0)
+	motes.scale_amount_min = shape[6]
+	motes.scale_amount_max = shape[7]
+	var fade := Gradient.new()
+	fade.set_color(0, colour)
+	fade.set_color(1, Color(colour, 0.0))
+	motes.color_ramp = fade
+	motes.position = Vector3(0, 0.8, 0)
+	add_child(motes)
+	motes.emitting = true
+	_ailing[colour] = motes
+
+
+## The light a fire on it throws (a burn on the living, a burning body), made the first time.
+func _light_fire() -> void:
+	if _fire == null:
+		_fire = OmniLight3D.new()
+		_fire.light_color = FIRE
+		_fire.omni_range = FIRE_REACH
+		_fire.omni_attenuation = 1.4
+		_fire.position = Vector3(0.0, 0.5, 0.0)
+		add_child(_fire)
+	_fire.visible = true
+
+
 ## What's become of its body (DuskWorld.actor_remains(): 0 nothing, 1 burning, 2 ash, 4 hallowed).
 ## Burning, it glows and throws a flickering light, with no shadows (a pile of them would cost too
 ## much); burnt, it's a low, dark smear; consecrated, it lies pale.
@@ -278,14 +398,7 @@ func show_remains(remains: int, _delta: float) -> void:
 			_skin.albedo_color = _colour.darkened(0.7)
 			_skin.emission_enabled = true
 			_skin.emission = FIRE
-			if _fire == null:
-				_fire = OmniLight3D.new()
-				_fire.light_color = FIRE
-				_fire.omni_range = FIRE_REACH
-				_fire.omni_attenuation = 1.4
-				_fire.position = Vector3(0.0, 0.5, 0.0)
-				add_child(_fire)
-			_fire.visible = true
+			_light_fire()
 		elif remains == Remains.ASH:
 			_skin.emission_enabled = false
 			_skin.albedo_color = CINDERS

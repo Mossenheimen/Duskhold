@@ -191,7 +191,9 @@ impl World {
         // Shivering, the bow shakes too (`cold.rs`).
         let chance = self.numbed(id, chance);
         let unaware = self.unawares(id, target);
-        if !unaware && below(roll(self.seed, tick, who, Purpose::Hit), 10_000) >= chance {
+        // One unaware, or frozen still (`status.rs`), is always hit.
+        let sure = unaware || self.is_frozen(target);
+        if !sure && below(roll(self.seed, tick, who, Purpose::Hit), 10_000) >= chance {
             self.events.push(Event::Missed { who: id, at: last });
             self.put(last, arrow);
             return;
@@ -221,7 +223,7 @@ impl World {
         let hit = Hit::physical(physical)
             .with(Element::Fire, fire)
             .with(Element::Holy, holy);
-        let dealt = self.deal(target, hit);
+        let dealt = self.deal(Some(id), target, hit);
         let (damage, fire, holy) = (
             dealt.total(),
             dealt.element(Element::Fire),

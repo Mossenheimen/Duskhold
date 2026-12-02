@@ -637,6 +637,9 @@ struct RulesFile {
     /// Optional: with no [flask], flasks fill from kills as the core's default.
     #[serde(default)]
     flask: Option<FlaskFile>,
+    /// Optional: with no [ailments], the elements' are the core's default.
+    #[serde(default)]
+    ailments: Option<AilmentsFile>,
     /// Optional: with no [injury], wounds by where they land use the core's defaults.
     #[serde(default)]
     injury: Option<injury::InjuryFile>,
@@ -670,6 +673,27 @@ struct RulesFile {
 #[serde(deny_unknown_fields)]
 struct ShieldRulesFile {
     pace: f64,
+}
+
+/// The elements' ailments (the core's `status.rs`), each by a hit's harm of its element against
+/// the health of the one it lands on: the chance at a hit for all of it (a burn's, a shock's), or
+/// how much slower (a chill's, at most `chill_most`); a burn's share of the fire, frost's of the
+/// cold; and how long each lasts, in seconds.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AilmentsFile {
+    ignite: f64,
+    burn: f64,
+    burn_time: f64,
+    chill: f64,
+    chill_most: f64,
+    chill_time: f64,
+    frost: f64,
+    frost_time: f64,
+    freeze_time: f64,
+    shock: f64,
+    shocked: f64,
+    shock_time: f64,
 }
 
 /// Flasks (the core's `potion.rs`): the charges a kill gives each flask on your belt, and how
@@ -1514,6 +1538,42 @@ fn to_rules(file: &Path, r: &RulesFile) -> Result<Rules, DataError> {
             return Err(fail(file, "guard.pace is a share above 0 and at most 1"));
         }
         rules.guard_pace = (g.pace * 1000.0).round() as u32;
+    }
+    if let Some(a) = &r.ailments {
+        let shares = [a.ignite, a.burn, a.chill, a.frost, a.shock, a.shocked];
+        let times = [
+            a.burn_time,
+            a.chill_time,
+            a.frost_time,
+            a.freeze_time,
+            a.shock_time,
+        ];
+        if shares.iter().any(|x| !(0.0..=10.0).contains(x))
+            || !(0.0..=0.9).contains(&a.chill_most)
+            || times.iter().any(|t| !(0.1..=60.0).contains(t))
+        {
+            return Err(fail(
+                file,
+                "ailments: shares from 0 to 10, chill_most up to 0.9, times from 0.1 to 60 seconds",
+            ));
+        }
+        let per = |x: f64| (x * 1000.0).round() as u32;
+        let out_of = |x: f64| (x * 10_000.0).round() as u32;
+        let t = |s: f64| (s * dusk_core::world::TICKS_PER_SECOND as f64).round() as u32;
+        rules.ailments = dusk_core::AilmentRules {
+            ignite: out_of(a.ignite),
+            burn: per(a.burn),
+            burn_ticks: t(a.burn_time),
+            chill: per(a.chill),
+            chill_most: per(a.chill_most),
+            chill_ticks: t(a.chill_time),
+            frost: per(a.frost),
+            frost_ticks: t(a.frost_time),
+            freeze_ticks: t(a.freeze_time),
+            shock: out_of(a.shock),
+            shocked: per(a.shocked),
+            shock_ticks: t(a.shock_time),
+        };
     }
     if let Some(f) = &r.flask {
         if f.per_kill > 100 || !(1.0..=20.0).contains(&f.rare) {

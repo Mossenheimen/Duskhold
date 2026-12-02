@@ -143,7 +143,17 @@ impl World {
             ActorKind::Creature(n) if a.affixes.is_empty() => self.defs.creature(n)?.stats,
             ActorKind::Creature(_) => self.stats(id)?,
         };
-        Some((c.speed, c.path_budget, Some(c.night_speed)))
+        // As its statuses make it (`status.rs`: a chill), through the stats.
+        let speed = if a.statuses.is_empty() {
+            c.speed
+        } else {
+            let quick = [crate::stats::Stat::MoveSpeed];
+            Speeds {
+                walk: self.stat(id, &quick, i64::from(c.speed.walk)) as u32,
+                run: self.stat(id, &quick, i64::from(c.speed.run)) as u32,
+            }
+        };
+        Some((speed, c.path_budget, Some(c.night_speed)))
     }
 
     /// How many more times an actor gets up than an ordinary one of its kind (its affixes').

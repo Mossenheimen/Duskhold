@@ -101,6 +101,8 @@ pub struct Rules {
     pub guard_pace: u32,
     /// The dodge roll's numbers (`dodge.rs`; rules.toml's `[dodge]`).
     pub dodge: crate::dodge::Dodge,
+    /// The elements' ailments (`status.rs`; rules.toml's `[ailments]`).
+    pub ailments: crate::status::AilmentRules,
     /// Flasks' charges from kills (`potion.rs`; rules.toml's `[flask]`).
     pub flask: crate::potion::FlaskRules,
     /// Ticks a blow sets a spell's words back (`spell.rs`; rules.toml's `[casting]`).
@@ -354,6 +356,7 @@ impl Default for Rules {
             building: crate::build::Building::default(),
             guard_pace: 700,
             dodge: crate::dodge::Dodge::default(),
+            ailments: crate::status::AilmentRules::default(),
             flask: crate::potion::FlaskRules::default(),
             spell_setback: 3,
             belt: crate::potion::Belt::default(),
@@ -495,6 +498,17 @@ pub enum Event {
     Rolled {
         who: ActorId,
         dir: Dir8,
+    },
+    /// An ailment began on `who` (`status.rs`): a burn, a freeze, a shock (a chill and frost are
+    /// on every cold hit: drawn, not told), brought on by `by`.
+    Afflicted {
+        who: ActorId,
+        by: Option<ActorId>,
+        ailment: crate::status::Ailment,
+    },
+    /// `who` was put down frozen, and shattered (`status.rs`): it won't get up.
+    Shattered {
+        who: ActorId,
     },
     /// `who`'s blow drove `target` back a tile, breaking its hold: a spear's edge (`edge.rs`).
     DrivenBack {
@@ -1421,6 +1435,8 @@ impl World {
         self.grips();
         self.bodies(&strides);
         self.bleed_out(&ids);
+        // Burns, chills, frost, freezes and shocks work and run out (`status.rs`).
+        self.work_statuses(&ids);
         // A Wizard's mana comes back by the second (`spell.rs`).
         self.replenish_mana();
         // Flasks filled at a holdout (`potion.rs`).

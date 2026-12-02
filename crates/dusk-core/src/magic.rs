@@ -1008,7 +1008,7 @@ impl World {
         let r = roll(self.seed, self.tick, id.index() as u64, Purpose::Thorns);
         let rolled = lo + below(r, (hi - lo).max(0) as u32 + 1) as i32;
         let damage = self
-            .deal(striker, crate::hit::Hit::physical(rolled))
+            .deal(Some(id), striker, crate::hit::Hit::physical(rolled))
             .total();
         self.events.push(Event::Thorned {
             who: id,

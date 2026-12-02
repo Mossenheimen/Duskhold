@@ -561,6 +561,10 @@ fn event_row(world: &World, e: Event) -> Option<[i32; EVENT_SIZE]> {
             at(who),
             Dir8::ALL.iter().position(|&d| d == dir).unwrap_or(0) as i32,
         ),
+        // An ailment begun (`status.rs`): its bit (`Ailment::bit`, as `actor_ailments` gives).
+        Event::Afflicted { who, by, ailment } => (AFFLICTED, by, Some(who), at(who), ailment.bit()),
+        // Put down frozen, shattered: it won't get up.
+        Event::Shattered { who } => (SHATTERED, Some(who), None, at(who), 0),
         // A decoy set down, wound (`decoy.rs`): where, and the seconds before it starts.
         // A potion drunk (`potion.rs`): the item; and a lasting one's effect wearing off.
         Event::Quaffed { who, item } => (QUAFFED, Some(who), None, at(who), i32::from(item)),
@@ -3309,6 +3313,17 @@ impl DuskWorld {
         if let Some(dir) = way_to(at, (x, y)) {
             world.face(me, dir);
         }
+    }
+
+    /// Each actor's ailments (`status.rs`), a mask of `Ailment::bit`s each: burning 1, chilled 2,
+    /// frost 4, frozen 8, shocked 16 (codes.gd's `Ailment`). For drawing them on it.
+    #[func]
+    fn actor_ailments(&self) -> PackedInt32Array {
+        let Some(world) = &self.world else {
+            return PackedInt32Array::new();
+        };
+        let out: Vec<i32> = world.actors().map(|(id, _)| world.ailments(id)).collect();
+        PackedInt32Array::from(&out[..])
     }
 
     /// Each actor's health and the most it can have, two numbers each, in tenths of a point (a

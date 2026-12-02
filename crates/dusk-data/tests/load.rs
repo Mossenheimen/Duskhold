@@ -1262,6 +1262,27 @@ fn a_buildings_own_dead_must_be_a_creature_and_a_resistance_must_make_sense() {
 }
 
 #[test]
+fn the_elements_ailments_load_and_a_chill_past_most_is_refused() {
+    // The game's are the core's (Path of Exile 2's, near enough: `status.rs`).
+    let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(data.rules.ailments, dusk_core::AilmentRules::default());
+    let rules = test_files(PREFABS)
+        .iter()
+        .find(|(path, _)| *path == "rules.toml")
+        .map(|(_, text)| text.to_string())
+        .unwrap();
+    let ailments = "\n[ailments]\nignite = 1.0\nburn = 0.8\nburn_time = 4.0\nchill = 1.0\n\
+                    chill_most = 0.95\nchill_time = 2.0\nfrost = 2.0\nfrost_time = 3.0\n\
+                    freeze_time = 2.0\nshock = 1.0\nshocked = 0.2\nshock_time = 4.0\n";
+    let changed = rules + ailments;
+    let mut files = test_files(PREFABS);
+    files.retain(|(path, _)| *path != "rules.toml");
+    files.push(("rules.toml", &changed));
+    let err = load(&folder("ailments", &files)).unwrap_err();
+    assert!(err.message.contains("chill_most"), "{err}");
+}
+
+#[test]
 fn the_deads_resistances_by_kind_load_in_the_games_data() {
     let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
     let takes = |id: &str| {

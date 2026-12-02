@@ -537,6 +537,7 @@ impl Remap {
             fitness: _,
             strain: _,
             doses: _,
+            statuses: _,
         } = a;
         if let ActorKind::Creature(n) = kind {
             *n = self.creatures.get(*n)?;

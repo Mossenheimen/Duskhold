@@ -48,6 +48,9 @@ func _run() -> void:
 	_fx.terror(at)
 	_fx.sear(at, 3)
 	_fx.thorns(at)
+	for bit: int in [1, 8, 16]:
+		_fx.ailment(at, bit)
+	_fx.shatter(at)
 	_fx.sneak_attack(at)
 	_fx.bone(at, true)
 	_fx.got_up(at)

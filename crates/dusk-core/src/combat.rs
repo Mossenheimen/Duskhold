@@ -72,6 +72,14 @@ impl World {
             }
             a.prone_until = 0;
         }
+        // Frozen still (`status.rs`): nothing it was doing goes on, and it takes no step.
+        if a.statuses
+            .iter()
+            .any(|s| s.kind == crate::status::Ailment::Frozen)
+        {
+            a.action = None;
+            return true;
+        }
         // Asleep, nothing happens until something wakes you: any intent does.
         if a.body.asleep {
             if a.intent != Intent::Idle {
@@ -757,10 +765,13 @@ impl World {
             .is_some_and(|a| a.holding == Some(target));
         // Struck unawares, from behind, a blow lands and does many times the harm (`stealth.rs`).
         let unaware = self.unawares(id, target);
-        // On one that's down, one it holds, or one struck unawares, a blow always lands.
+        // On one that's down, one it holds, one struck unawares or one frozen still, a blow
+        // always lands.
+        let frozen = self.is_frozen(target);
         if !down
             && !holds
             && !unaware
+            && !frozen
             && below(roll(seed, tick, who, Purpose::Hit), 10_000) >= swing.hit
         {
             self.events.push(Event::Missed { who: id, at });
@@ -888,7 +899,7 @@ impl World {
         let hit = Hit::physical(physical)
             .with(Element::Fire, fire)
             .with(Element::Holy, holy);
-        let dealt = self.deal(target, hit);
+        let dealt = self.deal(Some(id), target, hit);
         let (damage, fire, holy) = (
             dealt.total(),
             dealt.element(Element::Fire),
@@ -1245,6 +1256,8 @@ impl World {
         }
         a.dead = true;
         a.died = Some(now);
+        // What worked on it ends with it (`status.rs`).
+        a.statuses.clear();
         a.remains = crate::actor::Remains::Lying;
         a.action = None;
         a.prone_until = 0;
@@ -1321,7 +1334,11 @@ impl World {
             let now = a.body.exhausted;
             // Each bleeding wound's harm on the beat: harm over time (`hit.rs`).
             if bleeding > 0 && tick.is_multiple_of(u64::from(c.bleed_every.max(1))) {
-                self.deal(id, Hit::physical(bleeding * c.bleed_damage).over_time());
+                self.deal(
+                    None,
+                    id,
+                    Hit::physical(bleeding * c.bleed_damage).over_time(),
+                );
             }
             if now && !was {
                 self.events.push(Event::Exhausted { who: id });

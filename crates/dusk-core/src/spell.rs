@@ -413,7 +413,7 @@ impl World {
     /// it breaks off a wind-up (sets a spell's words back), startles it, ends a turning and wakes
     /// it; put down, it's `id`'s kill, and its body burns.
     fn scorch(&mut self, id: ActorId, target: ActorId, damage: i32) {
-        let dealt = self.deal(target, Hit::of(Element::Fire, damage));
+        let dealt = self.deal(Some(id), target, Hit::of(Element::Fire, damage));
         let damage = dealt.total();
         self.interrupt(target);
         self.startle_by(target, id);

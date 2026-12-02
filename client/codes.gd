@@ -127,6 +127,8 @@ enum Event {
 	WANED = 121,
 	NO_ROOM = 122,
 	ROLLED = 123,
+	AFFLICTED = 124,
+	SHATTERED = 125,
 }
 
 ## An item's kind, by definition (DuskWorld.item_kinds()).
@@ -283,6 +285,15 @@ enum Potion {
 	IRON_SKIN = 3,
 	VIGOUR = 4,
 	COURAGE = 5,
+}
+
+## An ailment, as a bit (DuskWorld.actor_ailments(); an AFFLICTED event's extra).
+enum Ailment {
+	BURNING = 1,
+	CHILLED = 2,
+	FROST = 4,
+	FROZEN = 8,
+	SHOCKED = 16,
 }
 
 ## What a number key holds (DuskWorld.character_powers(): this, then a spell's number).

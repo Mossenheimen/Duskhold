@@ -553,6 +553,9 @@ pub struct Actor {
     /// The potions working on it (`potion.rs`), in the order drunk.
     #[cfg_attr(feature = "save", serde(default))]
     pub doses: Vec<crate::potion::Dose>,
+    /// What works on it a while (`status.rs`): a burn, a chill, frost, a freeze, a shock.
+    #[cfg_attr(feature = "save", serde(default))]
+    pub statuses: Vec<crate::status::Status>,
 }
 
 impl Actor {
@@ -613,6 +616,7 @@ impl Actor {
             fitness: 0,
             strain: 0,
             doses: Vec::new(),
+            statuses: Vec::new(),
         }
     }
 

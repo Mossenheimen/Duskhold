@@ -2,7 +2,7 @@
 //! test (`codes_gd_is_current`) fails when the two differ, and with `DUSK_WRITE_CODES` set it
 //! writes the file instead. So a code added here reaches the client by name, and can't drift.
 
-use dusk_core::{Effect, Moodle, SpellKind};
+use dusk_core::{Ailment, Effect, Moodle, SpellKind};
 
 /// A group of codes: a constant each, and the group's table (`ALL`), for `codes.gd`.
 macro_rules! codes {
@@ -138,6 +138,8 @@ pub mod event {
         WANED = 121,
         NO_ROOM = 122,
         ROLLED = 123,
+        AFFLICTED = 124,
+        SHATTERED = 125,
     }
 }
 
@@ -302,6 +304,18 @@ pub mod potion {
     }
 }
 
+/// An ailment, as a bit (`actor_ailments`, an `Afflicted` event's extra): the core's `Ailment`.
+pub mod ailment {
+    use super::Ailment;
+    codes! {
+        BURNING = 1 << Ailment::Burning as i32,
+        CHILLED = 1 << Ailment::Chilled as i32,
+        FROST = 1 << Ailment::Frost as i32,
+        FROZEN = 1 << Ailment::Frozen as i32,
+        SHOCKED = 1 << Ailment::Shocked as i32,
+    }
+}
+
 /// What a number key holds (`character_powers`: this, then a spell's number).
 pub mod power {
     codes! {
@@ -428,6 +442,11 @@ pub const GROUPS: &[Group] = &[
         "Potion",
         "What a potion does (DuskWorld.potion_info(), character_doses()).",
         potion::ALL,
+    ),
+    (
+        "Ailment",
+        "An ailment, as a bit (DuskWorld.actor_ailments(); an AFFLICTED event's extra).",
+        ailment::ALL,
     ),
     (
         "Power",

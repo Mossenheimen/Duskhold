@@ -153,6 +153,10 @@ pub enum Purpose {
     Thorns = 35,
     /// Whether a spear's blow drives what it hits back a tile (`edge.rs`).
     Push = 36,
+    /// Whether a hit's fire ignites what it lands on (`status.rs`).
+    Ignite = 37,
+    /// Whether a hit's lightning shocks what it lands on (`status.rs`).
+    Shock = 38,
 }
 
 /// A gameplay roll: a function of (seed, tick, who, why) and nothing else. No roll shifts when

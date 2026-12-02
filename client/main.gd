@@ -89,6 +89,13 @@ const SPEEDS: Array[int] = [1, 2, 5]
 
 ## Rain streaks falling round the camera, by DuskWorld.rain() (dry, rain, heavy).
 const RAIN_DROPS := [0, 700, 1800]
+## What an ailment begun on you is told as, by its bit (codes.gd's Ailment; status.rs).
+const AFFLICTED_TOLD := {
+	1: "You're burning!",
+	8: "You're frozen still!",
+	16: "You're shocked: every blow on you does more.",
+}
+
 ## What your own timed actions are called, by their kind (DuskWorld.actor_actions()).
 const DOING := {
 	Action.STRUGGLE: "Struggling",
@@ -1272,6 +1279,7 @@ func _draw_actors(delta: float) -> void:
 	var remains: PackedInt32Array = dusk.actor_remains()
 	var actions: PackedInt32Array = dusk.actor_actions()
 	var climbs: PackedFloat32Array = dusk.actor_climbs()
+	var ailments: PackedInt32Array = dusk.actor_ailments()
 	seen = dusk.actor_seen()
 	for i in actors.size():
 		# What you don't see isn't drawn (CONCEPT.md: never a live monster you can't see).
@@ -1285,6 +1293,8 @@ func _draw_actors(delta: float) -> void:
 		# as the ground), a heavy swing rearing back, kneeling to pray, a power's glow.
 		actors[i].show_pose(states[i], actions[i * 4], actions[i * 4 + 1] / 1000.0, delta)
 		actors[i].show_remains(remains[i], delta)
+		# Burning, chilled, frozen, shocked (status.rs).
+		actors[i].show_ailments(ailments[i] if i < ailments.size() else 0, delta)
 	tells.show_actions(actions, me, seen)
 	var drawn := []
 	for view in actors:
@@ -1705,6 +1715,13 @@ func _read_events() -> void:
 				if who == me and played - thorned_at > 3.0:
 					thorned_at = played
 					hud.say("%s is hurt striking you." % _a(target))
+			Event.AFFLICTED:
+				# An ailment begun (status.rs): news when it's on you.
+				if target == me:
+					hud.say(AFFLICTED_TOLD.get(events[i + 5], "Something is working on you."))
+			Event.SHATTERED:
+				if _seen(who):
+					hud.say("%s shatters: it won't get up." % _a(who))
 			Event.ROLLED:
 				# A dodge roll begun (dodge.rs): dust kicked up where it set off.
 				if who == me or _seen(who):
@@ -2792,6 +2809,12 @@ func _fight_effect(kind: int, who: int, target: int, x: int, y: int, extra: int)
 		Event.THORNED:
 			if who == me:
 				effects.thorns(_drawn(target, x, y))
+		Event.AFFLICTED:  # an ailment begun on the target (extra: its Ailment bit; status.rs)
+			if target == me or _seen(target):
+				effects.ailment(_drawn(target, x, y), extra)
+		Event.SHATTERED:  # put down frozen: ice flung out
+			if _seen(who):
+				effects.shatter(_drawn(who, x, y))
 		Event.SNEAK_ATTACK:
 			if who == me:
 				effects.sneak_attack(_drawn(target, x, y))
