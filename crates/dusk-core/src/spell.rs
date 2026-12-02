@@ -427,6 +427,7 @@ impl World {
         if self.actors.get(target).is_some_and(|t| t.body.health <= 0) {
             self.kill(target);
             self.put_to_rest(id, target);
+            self.charge_flasks(id, target);
             if self.burnable(target) {
                 self.set_alight(target);
             }

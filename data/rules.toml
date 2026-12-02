@@ -22,7 +22,7 @@ health = 100          # points
 carry = 15.0          # kg you carry before you're weighed down: no running
 pockets = [4, 5]      # your pockets' grid, cells across and down (pack.rs: what fits is what you carry); a bag (items/bags.toml) adds its own
 wield = "cudgel"      # in hand at the start (items/*.toml)
-kit = ["bandage", "torch", "life_potion"]   # and in the pack (name one twice for two; a potion goes on the belt)
+kit = ["bandage", "torch", "life_flask"]   # and in the pack (name one twice for two; a potion goes on the belt)
 
 [items]
 # Seconds each item action takes. Like every timed action, a blow breaks it off.
@@ -159,6 +159,13 @@ bleeding = 0.5        # health a second for each wound that's bleeding
 # hit by monsters, no grapple/freeze".
 time = 0.5            # seconds
 pace = 0.5            # what's left of your pace meanwhile
+
+[flask]
+# Flasks (Path of Exile 2's; the blend): kept, not drunk away; each kill you make fills every flask
+# on your belt by this many charges (a rare's, `rare` times as many), and a holdout's hallowed
+# ground fills them all. A flask's charges and a drink's are its own (items/potions.toml).
+per_kill = 6
+rare = 3.0
 
 [dodge]
 # Path of Exile 2's dodge roll (the blend, 2026-12-02; the core's dodge.rs): two tiles along your

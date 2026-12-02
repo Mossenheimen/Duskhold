@@ -49,6 +49,9 @@ pub struct Item {
     /// a container. None on a floor, on the belt, in hand or worn, or where it has no place yet.
     #[cfg_attr(feature = "save", serde(default))]
     pub cell: Option<crate::pack::Cell>,
+    /// A flask's charges spent (`potion.rs`): 0, full, as one is found and as an older save's.
+    #[cfg_attr(feature = "save", serde(default))]
+    pub spent: u16,
 }
 
 impl Item {
@@ -65,6 +68,7 @@ impl Item {
             holds: 0,
             belt: 0,
             cell: None,
+            spent: 0,
         }
     }
 }

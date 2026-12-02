@@ -1121,6 +1121,24 @@ parts = [
 ]
 
 [[item]]
+id = "life_flask"  # a squat flask, banded in iron: kept, not drunk away
+parts = [
+  { shape = "ball", size = [0.12, 0.1, 0.12], sides = 8, at = [0, 0.05, 0], material = "liquid.life" },
+  { shape = "cylinder", size = [0.122, 0.016, 0.122], sides = 8, at = [0, 0.05, 0], material = "metal.iron" },
+  { shape = "cylinder", size = [0.036, 0.05, 0.036], sides = 8, at = [0, 0.12, 0], material = "glass.clear" },
+  { shape = "cylinder", size = [0.03, 0.03, 0.03], taper = 1.2, sides = 8, at = [0, 0.155, 0], material = "wood.pale" },
+]
+
+[[item]]
+id = "mana_flask"  # the same, its liquid mana's
+parts = [
+  { shape = "ball", size = [0.12, 0.1, 0.12], sides = 8, at = [0, 0.05, 0], material = "liquid.mana" },
+  { shape = "cylinder", size = [0.122, 0.016, 0.122], sides = 8, at = [0, 0.05, 0], material = "metal.iron" },
+  { shape = "cylinder", size = [0.036, 0.05, 0.036], sides = 8, at = [0, 0.12, 0], material = "glass.clear" },
+  { shape = "cylinder", size = [0.03, 0.03, 0.03], taper = 1.2, sides = 8, at = [0, 0.155, 0], material = "wood.pale" },
+]
+
+[[item]]
 id = "mana_potion"  # a tall vial
 parts = [
   { shape = "cylinder", size = [0.055, 0.12, 0.055], sides = 8, at = [0, 0.06, 0], material = "liquid.mana" },

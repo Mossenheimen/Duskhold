@@ -76,9 +76,31 @@ impl Effect {
     }
 }
 
+/// Flasks' rules (rules.toml's `[flask]`): the charges a kill gives each flask on your belt, and
+/// per mille how many times that a rare's gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FlaskRules {
+    pub per_kill: u16,
+    pub rare: u32,
+}
+
+impl Default for FlaskRules {
+    fn default() -> FlaskRules {
+        FlaskRules {
+            per_kill: 6,
+            rare: 3000,
+        }
+    }
+}
+
 /// A potion, from its definition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Draught {
+    /// A flask's charges, full, and what a drink spends of them (Path of Exile 2's flasks, the
+    /// blend's): kept, not drunk away, and filled again by your kills and at a holdout. 0: a
+    /// potion, drunk once.
+    pub charges: u16,
+    pub per_use: u16,
     pub effect: Effect,
     /// How much, in its effect's units (courage: 1000, all of it).
     pub amount: i32,
@@ -154,10 +176,26 @@ impl World {
             && (d.effect != Effect::Mana || self.max_mana(id) > 0)
     }
 
+    /// The drinks left in the flask at `slot` of `id`'s pack (`d` its draught); for a potion, its
+    /// count.
+    pub fn drinks_left(&self, id: ActorId, slot: u16, d: &Draught) -> u16 {
+        let Some(item) = self
+            .actors
+            .get(id)
+            .and_then(|a| a.items.get(usize::from(slot)))
+        else {
+            return 0;
+        };
+        if d.charges == 0 {
+            return item.count;
+        }
+        d.charges.saturating_sub(item.spent) / d.per_use.max(1)
+    }
+
     /// The ticks to drink the potion at `slot` of `id`'s pack: its own from the belt, and from the
     /// pockets more, as you dig for it (the bag's own on top: `World::reach_into`).
     pub(crate) fn drink_ticks(&self, id: ActorId, slot: u16, d: &Draught) -> Option<u32> {
-        if !self.can_drink(id, d) {
+        if !self.can_drink(id, d) || self.drinks_left(id, slot, d) == 0 {
             return None;
         }
         let belted = self
@@ -177,6 +215,15 @@ impl World {
             return;
         }
         let was = self.dread_level(id);
+        let flask = d.charges > 0;
+        // What a flask gives back, as the stats make it (`stats.rs`): "20% increased flask
+        // recovery".
+        let amount = if flask {
+            let more = [crate::stats::Stat::FlaskRecovery];
+            self.stat(id, &more, i64::from(d.amount)) as i32
+        } else {
+            d.amount
+        };
         let Some(a) = self.actors.get_mut(id) else {
             return;
         };
@@ -184,9 +231,18 @@ impl World {
         if a.items.get(slot).is_none_or(|i| i.def != def) {
             return;
         }
-        a.items[slot].count -= 1;
-        if a.items[slot].count == 0 {
-            a.items.remove(slot);
+        if flask {
+            // A flask: a drink's charges spent, the flask kept (if there's a drink in it).
+            let item = &mut a.items[slot];
+            if d.charges.saturating_sub(item.spent) < d.per_use.max(1) {
+                return;
+            }
+            item.spent += d.per_use.max(1);
+        } else {
+            a.items[slot].count -= 1;
+            if a.items[slot].count == 0 {
+                a.items.remove(slot);
+            }
         }
         let lasts = d.lasts.max(1);
         let same = a
@@ -196,21 +252,22 @@ impl World {
         match same {
             // Another of the same: the stronger and the longer of the two.
             Some(o) => {
-                o.amount = o.amount.max(d.amount);
+                o.amount = o.amount.max(amount);
                 o.left = o.left.max(lasts);
                 o.lasts = o.lasts.max(o.left);
             }
             None => a.doses.push(Dose {
                 effect: d.effect,
-                amount: d.amount,
+                amount,
                 left: lasts,
                 lasts,
             }),
         }
         match d.effect {
             // Life closes every wound and cures ghoul fever at once (the second playtest:
-            // "Potions should heal/clear wounds and ghoul fever"), its health coming back after.
-            Effect::Life => {
+            // "Potions should heal/clear wounds and ghoul fever"), its health coming back after: a
+            // potion's, not a flask's (one filled by kills would make wounds nothing).
+            Effect::Life if !flask => {
                 a.body.wounds.clear();
                 a.body.fever = None;
             }
@@ -224,6 +281,56 @@ impl World {
         self.events.push(Event::Quaffed { who: id, item: def });
         if d.effect == Effect::Courage && was > 0 {
             self.events.push(Event::Dread { who: id, level: 0 });
+        }
+    }
+
+    /// `killer` put `body` down: each flask on its belt fills by the rules' charges a kill (a
+    /// rare's three times), as the stats make it ("increased flask charges gained"), up to full
+    /// (Path of Exile 2's: fighting pays for itself).
+    pub(crate) fn charge_flasks(&mut self, killer: ActorId, body: ActorId) {
+        let Some(k) = self.actors.get(killer).filter(|a| a.kind.is_character()) else {
+            return;
+        };
+        if !k.items.iter().any(|i| i.belt > 0 && i.spent > 0) {
+            return;
+        }
+        let rules = self.rules.flask;
+        let rare = self.actors.get(body).is_some_and(|b| !b.affixes.is_empty());
+        let base =
+            i64::from(rules.per_kill) * i64::from(if rare { rules.rare } else { 1000 }) / 1000;
+        let gain = self.stat(killer, &[crate::stats::Stat::FlaskCharges], base);
+        let gain = u16::try_from(gain).unwrap_or(u16::MAX);
+        let defs = self.defs.clone();
+        if let Some(k) = self.actors.get_mut(killer) {
+            for item in k.items.iter_mut().filter(|i| i.belt > 0) {
+                if defs.potion(item.def).is_some_and(|d| d.charges > 0) {
+                    item.spent = item.spent.saturating_sub(gain);
+                }
+            }
+        }
+    }
+
+    /// Each tick: a character on a holdout's hallowed ground has every flask it carries filled
+    /// (Path of Exile 2's town).
+    pub(crate) fn fill_flasks_at_holdouts(&mut self) {
+        for i in 0..self.characters.len() {
+            let id = self.characters[i];
+            let Some(at) = self
+                .actors
+                .get(id)
+                .filter(|a| !a.dead && a.items.iter().any(|i| i.spent > 0))
+                .map(|a| a.pos)
+            else {
+                continue;
+            };
+            if !self.is_hallowed(at) {
+                continue;
+            }
+            if let Some(a) = self.actors.get_mut(id) {
+                for item in a.items.iter_mut() {
+                    item.spent = 0;
+                }
+            }
         }
     }
 

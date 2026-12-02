@@ -101,6 +101,8 @@ pub struct Rules {
     pub guard_pace: u32,
     /// The dodge roll's numbers (`dodge.rs`; rules.toml's `[dodge]`).
     pub dodge: crate::dodge::Dodge,
+    /// Flasks' charges from kills (`potion.rs`; rules.toml's `[flask]`).
+    pub flask: crate::potion::FlaskRules,
     /// Ticks a blow sets a spell's words back (`spell.rs`; rules.toml's `[casting]`).
     pub spell_setback: u32,
     /// The belt of potions (`potion.rs`).
@@ -352,6 +354,7 @@ impl Default for Rules {
             building: crate::build::Building::default(),
             guard_pace: 700,
             dodge: crate::dodge::Dodge::default(),
+            flask: crate::potion::FlaskRules::default(),
             spell_setback: 3,
             belt: crate::potion::Belt::default(),
             strength: crate::fitness::StrengthRules::default(),
@@ -1420,6 +1423,8 @@ impl World {
         self.bleed_out(&ids);
         // A Wizard's mana comes back by the second (`spell.rs`).
         self.replenish_mana();
+        // Flasks filled at a holdout (`potion.rs`).
+        self.fill_flasks_at_holdouts();
         self.work_doses();
         self.needs();
         self.minds();

@@ -512,7 +512,7 @@ fn the_games_items_and_loot_load() {
         vec![
             dusk_core::Item::new(id("bandage"), 1),
             dusk_core::Item::new(id("torch"), 1),
-            dusk_core::Item::new(id("life_potion"), 1)
+            dusk_core::Item::new(id("life_flask"), 1)
         ]
     );
     assert_eq!(d.carry, 15_000);
@@ -3149,7 +3149,8 @@ fn the_potions_load_in_the_cores_units_with_a_belt_and_one_doing_two_things_is_r
             rummage: 10
         }
     );
-    // Found, and sold at the abbey; everyone starts with one of life, a Wizard one of mana too.
+    // Found, and sold at the abbey; everyone starts with a flask of life, a Wizard one of mana
+    // too, and a potion of mana.
     let found = |def: u16| {
         d.loot
             .iter()
@@ -3165,10 +3166,36 @@ fn the_potions_load_in_the_cores_units_with_a_belt_and_one_doing_two_things_is_r
     }
     let abbey = d.holdouts.iter().find(|h| h.id == "abbey").unwrap();
     assert!(abbey.sells.iter().any(|s| s.item == id("life_potion")));
-    assert!(d.kit.contains(&dusk_core::Item::new(id("life_potion"), 1)));
+    assert!(d.kit.contains(&dusk_core::Item::new(id("life_flask"), 1)));
     let wizard = d.classes.iter().find(|c| c.id == "wizard").unwrap();
     let kit = &wizard.kit.as_ref().expect("its own kit").pack;
+    assert!(kit.iter().any(|i| i.def == id("mana_flask")));
     assert!(kit.iter().any(|i| i.def == id("mana_potion")));
+    // Flasks (the blend's): their charges and a drink's, and what a kill gives them.
+    let flask = potion("life_flask");
+    assert_eq!((flask.charges, flask.per_use), (60, 20));
+    assert_eq!(
+        (potion("life_potion").charges, potion("life_potion").per_use),
+        (0, 0)
+    );
+    assert_eq!(
+        data.rules.flask,
+        dusk_core::potion::FlaskRules {
+            per_kill: 6,
+            rare: 3000
+        }
+    );
+    let greedy = r#"
+[[item]]
+id = "greedy"
+name = "greedy flask"
+weight = 0.5
+potion = { life = 10, lasts = 1.0, time = 0.5, charges = 20, per_use = 30 }
+"#;
+    let mut files = test_files(PREFABS);
+    files.push(("items/greedy.toml", greedy));
+    let err = load(&folder("greedy_flask", &files)).unwrap_err();
+    assert!(err.message.contains("\"greedy\""), "{err}");
     let both = r#"
 [[item]]
 id = "muddle"

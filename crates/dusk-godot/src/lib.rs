@@ -3806,7 +3806,14 @@ impl DuskWorld {
         for slot in world.belt(me) {
             out.extend(
                 match slot.and_then(|s| a.items.get(usize::from(s)).map(|i| (s, i))) {
-                    Some((s, i)) => [i32::from(s), i32::from(i.def), i32::from(i.count)],
+                    // A flask's count is the drinks left in it (`potion.rs`).
+                    Some((s, i)) => {
+                        let count = match world.defs.potion(i.def) {
+                            Some(d) if d.charges > 0 => world.drinks_left(me, s, &d),
+                            _ => i.count,
+                        };
+                        [i32::from(s), i32::from(i.def), i32::from(count)]
+                    }
                     None => [-1, -1, 0],
                 },
             );

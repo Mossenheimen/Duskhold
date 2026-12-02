@@ -518,7 +518,7 @@ The user: "Please develop the game architecture and gameplay mechanics further. 
 4. **Skills are code:** a swing, a heavy swing, a shove, and six spells as `SpellKind`. **Skills as data** (`skills.toml`): a skill is its tags (attack, spell, melee, projectile, area, fire...), a delivery (strike, sweep, slam, projectile, nova, zone, self, movement), its timing, its costs (stamina, mana, later rage), its hit and its statuses; a support changes the skills whose tags it names. The spells move into it first; the plain swing stays as it is.
 5. **The client polls:** about forty bridge calls a frame, and `main.gd` is 2,900 lines. A snapshot a tick, one call for all the arrays, and `main.gd` in parts (`BACKLOG.md`). Not urgent: it costs development time, not frame time.
 
-*Built 2026-12-02: the dodge roll* (`dodge.rs`), its stamina the stat `DodgeCost`; *and stats and modifiers* (`stats.rs`), wired after the life, mana and its regeneration, a swing's and a spell's speed, harm, stamina costs and pace; gear's properties and talents name them in data (`added`, `increased`, `more`), and the first two families do (movement speed, life on armour).
+*Built 2026-12-02: the dodge roll* (`dodge.rs`), its stamina the stat `DodgeCost`; *and stats and modifiers* (`stats.rs`), wired after the life, mana and its regeneration, a swing's and a spell's speed, harm, stamina costs and pace; gear's properties and talents name them in data (`added`, `increased`, `more`), and the first two families do (movement speed, life on armour); *and flasks* (`potion.rs`: charges kept on the item, filled by kills and at a holdout, through `FlaskCharges` and `FlaskRecovery`). The first wave is built.
 
 **How it's built:** a foundation comes with the first feature that needs it, not as a rewrite ahead of play: stats and modifiers with the dodge roll and flasks (their costs and charges are the first stats); one hit and statuses with the elements; skills as data with the shards. Each keeps the tests' numbers: what's there becomes a source of the same numbers.
 
@@ -541,7 +541,7 @@ Game first: every step ends with something to look at or play. What each step an
 From the 2026-12-02 review, the user's to decide (each has a Default, built or to be built):
 
 - **The dodge roll's key:** Q (Default), so Space stays the shove the user asked for after the first playtest; or Path of Exile 2's Space, the shove moving to Q. Either is a remap away in the settings.
-- **Flasks:** only life and mana become flasks filled by kills (Default), or every potion, as Path of Exile 2's charms?
+- **Flasks:** only life and mana become flasks filled by kills (Default, built), or every potion, as Path of Exile 2's charms?
 - **The gems' name:** wardstone shards (Default), from the realm's broken wardstones; or Path of Exile's own, skill gems and support gems.
 - **Classes and the shards:** any class can use any shard it meets the requirement of (Default, as Path of Exile 2's), its class learning its own kinds faster; or each class its own list.
 

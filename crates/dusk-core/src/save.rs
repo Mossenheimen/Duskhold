@@ -590,6 +590,7 @@ impl Remap {
             holds: _,
             belt: _,
             cell: _,
+            spent: _,
         } = item;
         *def = self.items.get(*def)?;
         let Magic {

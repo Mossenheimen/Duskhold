@@ -634,6 +634,9 @@ struct RulesFile {
     /// Optional: with no [dodge], the roll is the core's default.
     #[serde(default)]
     dodge: Option<DodgeFile>,
+    /// Optional: with no [flask], flasks fill from kills as the core's default.
+    #[serde(default)]
+    flask: Option<FlaskFile>,
     /// Optional: with no [injury], wounds by where they land use the core's defaults.
     #[serde(default)]
     injury: Option<injury::InjuryFile>,
@@ -667,6 +670,15 @@ struct RulesFile {
 #[serde(deny_unknown_fields)]
 struct ShieldRulesFile {
     pace: f64,
+}
+
+/// Flasks (the core's `potion.rs`): the charges a kill gives each flask on your belt, and how
+/// many times that a rare's gives.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FlaskFile {
+    per_kill: u16,
+    rare: f64,
 }
 
 /// The dodge roll (the core's `dodge.rs`): how far it carries you (tiles), in how long
@@ -1482,6 +1494,18 @@ fn to_rules(file: &Path, r: &RulesFile) -> Result<Rules, DataError> {
             return Err(fail(file, "guard.pace is a share above 0 and at most 1"));
         }
         rules.guard_pace = (g.pace * 1000.0).round() as u32;
+    }
+    if let Some(f) = &r.flask {
+        if f.per_kill > 100 || !(1.0..=20.0).contains(&f.rare) {
+            return Err(fail(
+                file,
+                "flask.per_kill is up to 100 charges, its rare 1 to 20 times",
+            ));
+        }
+        rules.flask = dusk_core::potion::FlaskRules {
+            per_kill: f.per_kill,
+            rare: (f.rare * 1000.0).round() as u32,
+        };
     }
     if let Some(d) = &r.dodge {
         if !(0.5..=4.0).contains(&d.distance)

@@ -177,6 +177,7 @@ impl Defs {
         };
         let t = seconds(d.lasts);
         match d.effect {
+            Effect::Life if d.charges > 0 => format!("{} health back over {t}", points(d.amount)),
             Effect::Life => format!(
                 "every wound closed, the fever cured, and {} health back over {t}",
                 points(d.amount)
@@ -580,7 +581,7 @@ impl World {
             ItemKind::Shield(g) => self.shield_numbers(&mut c, item, &g),
             ItemKind::Armour(a) => self.armour_numbers(&mut c, item, &a, def.weight),
             ItemKind::Light { radius, wane } => self.light_numbers(&mut c, item, radius, wane),
-            ItemKind::Potion(d) => self.potion_numbers(&mut c, d),
+            ItemKind::Potion(d) => self.potion_numbers(&mut c, d, item.spent),
             _ => {}
         }
         c.rule();
@@ -635,7 +636,13 @@ impl World {
 
     /// A potion's numbers (`potion.rs`): what it does, for how long, and how long it takes to
     /// drink on the belt and off it; then what's more than numbers, in words.
-    fn potion_numbers(&self, c: &mut Lines, d: Draught) {
+    fn potion_numbers(&self, c: &mut Lines, d: Draught, spent: u16) {
+        let flask = d.charges > 0;
+        if flask {
+            let left = d.charges.saturating_sub(spent);
+            c.stat("Charges", format!("{left} / {}", d.charges), false);
+            c.stat("A drink", d.per_use.to_string(), false);
+        }
         match d.effect {
             Effect::Life => c.stat("Health back", points(d.amount), false),
             Effect::Mana => c.stat("Mana back", mana_points(d.amount), false),
@@ -654,6 +661,7 @@ impl World {
         let off = d.time + self.rules.belt.rummage;
         c.stat("From the pack", seconds(off), false);
         let words = match d.effect {
+            _ if flask && d.effect == Effect::Life => "",
             Effect::Mana => "Only one with mana to fill can drink it",
             Effect::IronSkin => "A wound it lets through bleeds as much less",
             Effect::Vigour => "Your stamina back at once",
@@ -664,6 +672,14 @@ impl World {
         if !words.is_empty() {
             c.rule();
             c.add(CardStyle::Effect, words, "");
+        }
+        if flask {
+            c.rule();
+            c.add(
+                CardStyle::Effect,
+                "A flask: kept, not drunk away. Your kills fill it, and a holdout does",
+                "",
+            );
         }
     }
 

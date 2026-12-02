@@ -282,6 +282,12 @@ struct PotionFile {
     courage: bool,
     lasts: f64,
     time: f64,
+    /// A flask (Path of Exile 2's): its charges full, and what a drink spends (left out: a
+    /// potion, drunk once).
+    #[serde(default)]
+    charges: u16,
+    #[serde(default)]
+    per_use: u16,
 }
 
 fn potion(file: &Path, id: &str, p: &PotionFile) -> Result<ItemKind, DataError> {
@@ -324,7 +330,23 @@ fn potion(file: &Path, id: &str, p: &PotionFile) -> Result<ItemKind, DataError> 
             ),
         ));
     }
+    if p.charges > 0 && (p.per_use == 0 || p.per_use > p.charges || p.charges > 500) {
+        return Err(fail(
+            file,
+            format!(
+                "item {id:?}: a flask's charges are up to 500, a drink's at least 1 and no more than all"
+            ),
+        ));
+    }
+    if p.charges == 0 && p.per_use > 0 {
+        return Err(fail(
+            file,
+            format!("item {id:?}: per_use is a flask's: it has charges"),
+        ));
+    }
     Ok(ItemKind::Potion(dusk_core::Draught {
+        charges: p.charges,
+        per_use: p.per_use,
         effect,
         amount,
         lasts: (ticks(file, &what("lasts"), p.lasts)? as u32).max(1),

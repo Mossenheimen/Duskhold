@@ -257,6 +257,7 @@ impl World {
             self.kill(target);
             // With Last Rites, what an arrow puts down stays down too (`faith.rs`).
             self.put_to_rest(id, target);
+            self.charge_flasks(id, target);
             self.gifted_kill(id, target, gifts);
         }
         // A bow that pierces: the arrow goes on past the one it put down, and lands (or breaks)

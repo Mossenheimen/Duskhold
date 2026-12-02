@@ -10,6 +10,9 @@
 # pockets it takes longer, from the bag longer still). Another of a lasting one drunk while it
 # works makes it the stronger and the longer of the two; life and mana drunk together both run.
 # size: the cells a flask takes up off the belt, in a grid (pack.rs in the core).
+# charges, per_use: a flask (Path of Exile 2's, the blend's): it holds `charges`, a drink spends
+# `per_use`, and it's kept, not drunk away; your kills fill it, and so does a holdout (rules.toml's
+# [flask]). A flask of life only gives health back: the cure of every wound is a potion of life's.
 
 [[item]]
 id = "life_potion"
@@ -64,3 +67,23 @@ size = [1, 2]
 worth = 5
 stack = 5
 potion = { courage = true, lasts = 120.0, time = 1.0 }
+
+# Flasks (since the 2026-12-02 review): what a survivor starts with, kept and filled by kills.
+
+[[item]]
+id = "life_flask"
+name = "life flask"
+weight = 0.5
+size = [1, 2]
+worth = 20
+stack = 1
+potion = { life = 30, lasts = 3.0, time = 0.6, charges = 60, per_use = 20 }
+
+[[item]]
+id = "mana_flask"
+name = "mana flask"
+weight = 0.5
+size = [1, 2]
+worth = 20
+stack = 1
+potion = { mana = 20, lasts = 3.0, time = 0.6, charges = 60, per_use = 20 }

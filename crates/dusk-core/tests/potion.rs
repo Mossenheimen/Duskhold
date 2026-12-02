@@ -31,6 +31,8 @@ fn potion(id: &str, effect: Effect, amount: i32, lasts: u32) -> ItemDef {
         weight: 300,
         stack: 5,
         kind: ItemKind::Potion(Draught {
+            charges: 0,
+            per_use: 0,
             effect,
             amount,
             lasts,

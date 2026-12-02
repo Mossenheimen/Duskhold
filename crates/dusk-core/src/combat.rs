@@ -970,6 +970,7 @@ impl World {
             // Put down with a Hallowed weapon (`magic.rs`), or by one with Last Rites
             // (`faith.rs`), it stays down.
             self.put_to_rest(id, target);
+            self.charge_flasks(id, target);
             // And what its weapon gives a kill (`magic.rs`): a pyre, dread eased.
             self.gifted_kill(id, target, gifts);
             // Cleave: a blow that puts one down carries on into another beside you, once a swing,
