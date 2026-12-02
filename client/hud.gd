@@ -36,6 +36,7 @@ const KEYS := [
 		["{swing}", "swing; at a shut window, smash it"],
 		["{run}+{swing}", "a heavy swing (or {run}-click): slower, and it may knock down"],
 		["{shove}", "shove"],
+		["{dodge}", "roll two tiles your way, or toward the mouse: out of a blow's reach"],
 		["hold right-click", "on guard: face the cursor, slower; a click swings that way, or shoots a bow; a shield braces"],
 		["wheel, {zoom_in} {zoom_out}", "zoom in and out"],
 	]],

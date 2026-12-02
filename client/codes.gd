@@ -126,6 +126,7 @@ enum Event {
 	QUAFFED = 120,
 	WANED = 121,
 	NO_ROOM = 122,
+	ROLLED = 123,
 }
 
 ## An item's kind, by definition (DuskWorld.item_kinds()).
@@ -201,6 +202,7 @@ enum Action {
 	REPAIR = 49,
 	BUILD = 50,
 	BELT = 51,
+	DODGE = 52,
 }
 
 ## A moodle (DuskWorld.character_moodles(): which, then its level).

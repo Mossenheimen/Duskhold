@@ -29,6 +29,7 @@ const KEYS := {
 	"sneak": [KEY_C],
 	"swing": [KEY_F],
 	"shove": [KEY_SPACE],  # the playtest's: "Spacebar should be push"
+	"dodge": [KEY_Q],  # the roll (Path of Exile 2's is Space: swap them here if you like)
 	# Here: E for whatever's beside you, held for all of it.
 	"use": [KEY_E],
 	"light": [KEY_T],  # dead, the next survivor
@@ -69,7 +70,7 @@ const KEYS := {
 const REMAP := [
 	["walk_up", "Walk up"], ["walk_left", "Walk left"], ["walk_down", "Walk down"],
 	["walk_right", "Walk right"], ["run", "Walk or run"], ["sneak", "Sneak"], ["swing", "Swing"],
-	["shove", "Shove"], ["use", "Use what's here"], ["light", "Light; dead, the next"],
+	["shove", "Shove"], ["dodge", "Dodge roll"], ["use", "Use what's here"], ["light", "Light; dead, the next"],
 	["sleep", "Sleep"], ["power_1", "Power 1"], ["power_2", "Power 2"], ["power_3", "Power 3"],
 	["power_4", "Power 4"], ["belt_1", "Belt 1"], ["belt_2", "Belt 2"], ["belt_3", "Belt 3"],
 	["belt_4", "Belt 4"], ["pack", "The inventory"], ["craft", "Making"], ["skills", "Skills"],

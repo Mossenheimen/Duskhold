@@ -553,6 +553,14 @@ fn event_row(world: &World, e: Event) -> Option<[i32; EVENT_SIZE]> {
         } => (THORNED, Some(who), Some(target), at(target), damage),
         // A spear's blow drove it back a tile (`edge.rs`): where it stands now.
         Event::DrivenBack { who, target } => (DRIVEN_BACK, Some(who), Some(target), at(target), 0),
+        // A dodge roll begun (`dodge.rs`): its way, as Dir8::ALL's index.
+        Event::Rolled { who, dir } => (
+            ROLLED,
+            Some(who),
+            None,
+            at(who),
+            Dir8::ALL.iter().position(|&d| d == dir).unwrap_or(0) as i32,
+        ),
         // A decoy set down, wound (`decoy.rs`): where, and the seconds before it starts.
         // A potion drunk (`potion.rs`): the item; and a lasting one's effect wearing off.
         Event::Quaffed { who, item } => (QUAFFED, Some(who), None, at(who), i32::from(item)),
@@ -1320,6 +1328,39 @@ impl DuskWorld {
         });
     }
 
+    /// A dodge roll (`dodge.rs`): along the keys' heading on screen, `right` and `up` as
+    /// `steer` takes them, or with none held toward (x, y), a point on the ground in tiles (the
+    /// cursor).
+    #[func]
+    fn dodge(&mut self, right: i32, up: i32, x: f32, y: f32) {
+        let Some(world) = self.world.as_ref() else {
+            return;
+        };
+        let Some(at) = world
+            .character()
+            .and_then(|me| world.actor(me))
+            .map(|a| a.position())
+        else {
+            return;
+        };
+        let dir = Dir8::toward(right - up, -right - up).or_else(|| way_to(at, (x, y)));
+        if let Some(dir) = dir {
+            self.act(Intent::Dodge { dir });
+        }
+    }
+
+    /// Whether your character could roll now (`dodge.rs`): not out of breath, weighed down or
+    /// held.
+    #[func]
+    fn can_roll(&self) -> bool {
+        let Some(world) = &self.world else {
+            return false;
+        };
+        world
+            .character()
+            .is_some_and(|me| world.can_roll(me).is_some())
+    }
+
     /// Opens or shuts the door beside you.
     #[func]
     fn use_door(&mut self) {
@@ -1678,6 +1719,7 @@ impl DuskWorld {
                         ActionKind::Shove => action::SHOVE,
                         ActionKind::Door => action::DOOR,
                         ActionKind::Struggle => action::STRUGGLE,
+                        ActionKind::Dodge { .. } => action::DODGE,
                         ActionKind::Take { .. } => action::TAKE,
                         ActionKind::Drop { .. } => action::DROP,
                         ActionKind::Use { def, .. } => {

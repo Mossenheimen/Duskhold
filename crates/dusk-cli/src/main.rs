@@ -890,6 +890,7 @@ fn describe(w: &World, e: Event) -> String {
         Event::DrivenBack { who, target } => {
             format!("{}'s blow drove {} back", name(who), name(target))
         }
+        Event::Rolled { who, dir } => format!("{} rolled {dir:?}", name(who)),
         Event::DecoySet { who, at, delay } => format!(
             "{} set a decoy at ({}, {}), to start in {delay} ticks",
             name(who),

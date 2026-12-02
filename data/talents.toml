@@ -33,6 +33,12 @@ line = "the dead's blows no longer slow you"
 staggered = 0.0
 
 [[talent]]
+id = "footwork"
+name = "Footwork"
+line = "your rolls cost a third less stamina, and you're 6% quicker on your feet"
+increased = { dodge_cost = -0.33, move_speed = 0.06 }
+
+[[talent]]
 id = "bash"
 name = "Bash"
 line = "your shoves knock down far more often"

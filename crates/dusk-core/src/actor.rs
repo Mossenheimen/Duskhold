@@ -60,6 +60,9 @@ pub enum Intent {
     Door,
     /// Fight free of what holds you.
     Struggle,
+    /// Roll two tiles that way (`dodge.rs`, Path of Exile 2's): out of a tell's reach, for
+    /// stamina. It cuts a recovery short, never a wind-up.
+    Dodge { dir: Dir8 },
     /// Take the stack at `slot` from the container or floor on `at`: within reach, or a
     /// character walks there first (a name clicked on the ground). `def` is what the controller
     /// saw there, so a stale click takes nothing rather than the wrong item.
@@ -204,6 +207,10 @@ pub enum ActionKind {
     Shove,
     Door,
     Struggle,
+    /// A dodge roll that way (`dodge.rs`): it carries you a share of its way each tick.
+    Dodge {
+        dir: Dir8,
+    },
     /// Taking a stack, onto a cell of one of the pack's grids if one was asked for (`pack.rs`).
     Take {
         at: TilePos,

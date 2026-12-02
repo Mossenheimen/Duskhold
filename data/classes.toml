@@ -13,7 +13,7 @@ skills = ["blade", "blunt", "axe", "athletics"]
 learn = 1.5           # learns those half as fast again
 endurance = 0.85      # its running and swings cost this much: more breath than anyone
 staggered = 0.6       # it shrugs off blows: one slows it for this share of the time (rules.toml's [stagger])
-talents = ["tough", "tireless", "second_wind", "cleave", "shrug", "bash", "doorwarden", "heavy_hand", "edge", "woodsman"]
+talents = ["tough", "tireless", "second_wind", "cleave", "shrug", "footwork", "bash", "doorwarden", "heavy_hand", "edge", "woodsman"]
 wear = ["padded_jerkin", "leather_cap"]   # it comes in what armour a hamlet has (items/armour.toml)
 
 [[class]]

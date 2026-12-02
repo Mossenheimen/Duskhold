@@ -79,6 +79,14 @@ impl World {
             }
             return true;
         }
+        // A roll asked for cuts a recovery short (`dodge.rs`), never a wind-up: the tell holds.
+        if matches!(a.intent, Intent::Dodge { .. })
+            && a.action.is_some_and(|act| {
+                !act.winding_up() && !matches!(act.kind, ActionKind::Dodge { .. })
+            })
+        {
+            a.action = None;
+        }
         if a.action.is_none() {
             if a.step.is_some() || !a.intent.is_action() {
                 return false;
@@ -161,6 +169,10 @@ impl World {
         };
         action.elapsed += 1;
         a.action = (action.elapsed < action.length).then_some(action);
+        // A roll carries you a share of its way each tick of it (`dodge.rs`).
+        if let ActionKind::Dodge { dir } = action.kind {
+            self.roll_on(id, dir, action);
+        }
         if action.elapsed == action.strike {
             match action.kind {
                 ActionKind::Attack => self.strike(id, action.dir),
@@ -172,6 +184,7 @@ impl World {
                 ActionKind::Shove => self.shove(id, action.dir),
                 ActionKind::Door => self.toggle_door(id, action.dir),
                 ActionKind::Struggle => self.struggle(id),
+                ActionKind::Dodge { .. } => {}
                 ActionKind::Take { at, slot, def, to } => self.take(id, at, slot, def, to),
                 ActionKind::Drop { slot, def } => self.drop_item(id, slot, def),
                 ActionKind::Use { slot, def } => self.use_item(id, slot, def),
@@ -226,8 +239,8 @@ impl World {
         let a = self.actors.get(id)?;
         let (kind, dir, wind_up, recovery, endurance) = match intent {
             Intent::Struggle if !held => return None,
-            Intent::Struggle | Intent::Shove { .. } => {
-                // the two things the held can do: below
+            Intent::Struggle | Intent::Shove { .. } | Intent::Dodge { .. } => {
+                // the two things the held can do, and the roll (it says no to the held): below
                 return self.begin_free(id, intent, held);
             }
             // And a cleric's third (`faith.rs`): the dead let go of whoever they turn from. Its
@@ -562,6 +575,13 @@ impl World {
             Intent::Door => {
                 let dir = self.can_use_door(id).ok()?;
                 (ActionKind::Door, dir, c.door_ticks, 0, 0)
+            }
+            // A roll (`dodge.rs`): its whole time its wind-up, as it goes.
+            Intent::Dodge { dir } => {
+                let (ticks, endurance) = self.can_roll(id)?;
+                let action = self.start(id, ActionKind::Dodge { dir }, dir, ticks, 0, endurance);
+                self.rolled(id, dir);
+                return action;
             }
             _ => return None,
         };

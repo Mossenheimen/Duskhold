@@ -631,6 +631,9 @@ struct RulesFile {
     /// Optional: with no [casting], a blow sets a spell's words back the core's default.
     #[serde(default)]
     casting: Option<CastingFile>,
+    /// Optional: with no [dodge], the roll is the core's default.
+    #[serde(default)]
+    dodge: Option<DodgeFile>,
     /// Optional: with no [injury], wounds by where they land use the core's defaults.
     #[serde(default)]
     injury: Option<injury::InjuryFile>,
@@ -664,6 +667,16 @@ struct RulesFile {
 #[serde(deny_unknown_fields)]
 struct ShieldRulesFile {
     pace: f64,
+}
+
+/// The dodge roll (the core's `dodge.rs`): how far it carries you (tiles), in how long
+/// (seconds), for how much stamina (points).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DodgeFile {
+    distance: f64,
+    time: f64,
+    stamina: f64,
 }
 
 /// Casting (the core's `spell.rs`): how far back a blow sets a spell's words, in seconds.
@@ -1469,6 +1482,22 @@ fn to_rules(file: &Path, r: &RulesFile) -> Result<Rules, DataError> {
             return Err(fail(file, "guard.pace is a share above 0 and at most 1"));
         }
         rules.guard_pace = (g.pace * 1000.0).round() as u32;
+    }
+    if let Some(d) = &r.dodge {
+        if !(0.5..=4.0).contains(&d.distance)
+            || !(0.1..=1.5).contains(&d.time)
+            || !(0.0..=50.0).contains(&d.stamina)
+        {
+            return Err(fail(
+                file,
+                "dodge.distance is 0.5 to 4 tiles, its time 0.1 to 1.5 seconds, its stamina 0 to 50",
+            ));
+        }
+        rules.dodge = dusk_core::dodge::Dodge {
+            distance: (d.distance * 1000.0).round() as u32,
+            ticks: (ticks(file, "dodge.time", d.time)? as u32).max(1),
+            endurance: points(d.stamina),
+        };
     }
     if let Some(c) = &r.casting {
         if !(0.0..=5.0).contains(&c.setback) {

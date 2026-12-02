@@ -160,6 +160,15 @@ bleeding = 0.5        # health a second for each wound that's bleeding
 time = 0.5            # seconds
 pace = 0.5            # what's left of your pace meanwhile
 
+[dodge]
+# Path of Exile 2's dodge roll (the blend, 2026-12-02; the core's dodge.rs): two tiles along your
+# way, out of a tell's reach. No invulnerability: a blow lands where it was aimed, so it's the
+# roll's way that saves you. It cuts a recovery short, never a wind-up; not out of breath,
+# weighed down or held. A Fighter's Footwork makes it cheaper (talents.toml).
+distance = 2.0        # tiles
+time = 0.35           # seconds
+stamina = 10          # points: about a cudgel's swing
+
 [casting]
 # A blow on you during a spell's words sets them back this long, rather than breaking them (the
 # second playtest: "hits set a cast back not break it"). The spell goes on: a crowd only slows it.

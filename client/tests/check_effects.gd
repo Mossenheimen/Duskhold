@@ -32,6 +32,7 @@ func _run() -> void:
 	for kind: int in [Spell.LIGHT, Spell.SILENCE, Spell.FOG, Spell.FIREBALL]:
 		_fx.spell(kind, 5, 5, 2, Vector3(1, 0, 1))
 	_fx.spell_shaken(at)
+	_fx.dust(at)
 	_fx.turn(at, 8.0)
 	_fx.rise(at, Look.HOLY)
 	_fx.ward(5, 5, 0)

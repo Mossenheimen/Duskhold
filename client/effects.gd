@@ -111,6 +111,11 @@ func turn(at: Vector3, reach: float) -> void:
 	_burst(at + Vector3(0, 1.4, 0), Look.HOLY, [20, 1.0, 1.4, 0.8, 0.2, 0.24])
 
 
+## Dust kicked up where a dodge roll set off (dodge.rs): a low puff, earth-coloured, settling.
+func dust(at: Vector3) -> void:
+	_burst(at + Vector3(0, 0.15, 0), Look.LITTER, [16, 0.5, 1.6, -1.2, 0.25, 0.3], true)
+
+
 ## Motes lifting from a body: Mending's (Look.GOOD), a prayer's or a consecration's (Look.HOLY).
 func rise(at: Vector3, colour: Color) -> void:
 	_burst(at + Vector3(0, 0.6, 0), colour, [18, 1.3, 0.6, 1.1, 0.35, 0.22])

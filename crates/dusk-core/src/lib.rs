@@ -24,6 +24,7 @@ pub mod craft;
 pub mod creature;
 pub mod decoy;
 pub mod demo;
+pub mod dodge;
 pub mod dread;
 pub mod edge;
 pub mod faith;

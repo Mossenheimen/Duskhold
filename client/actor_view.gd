@@ -56,6 +56,7 @@ const POSES := {
 	Action.BUILD: [-8.0, 1.0, NO_GLOW],  # putting a door or a wall up, hammering
 	Action.CRAFT: [-15.0, 1.0, NO_GLOW],  # bent over what's being made
 	Action.WIND: [-25.0, 0.8, NO_GLOW],  # crouched, winding a decoy to set it down
+	Action.DODGE: [-48.0, 0.62, NO_GLOW],  # tucked low and pitched forward, rolling
 }
 const FIRE := Look.EMBER
 const CINDERS := Look.ASH

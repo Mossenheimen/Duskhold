@@ -654,6 +654,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not dusk.can_shove():
 			hud.say(Prompts.keyed("No hand free to shove with: struggle {swing}."))
 		dusk.shove(0, 0)
+	elif event.is_action_pressed("dodge") and not dead:
+		_roll()
 	elif event.is_action_pressed("use") and not dead:
 		# Tapped, E does the likeliest thing here; held, it lists them all (_mind_held_buttons).
 		# Pressed over the list, it closes it.
@@ -776,6 +778,18 @@ func _foe_under(screen: Vector2) -> int:
 			nearest = off
 			best = i
 	return best
+
+
+## Q (the "dodge" key): a roll two tiles (dodge.rs, Path of Exile 2's), along the way the keys are
+## held, else toward the mouse; out of breath, weighed down or held, a word why not.
+func _roll() -> void:
+	if not dusk.can_roll():
+		hud.say("Too winded or too laden to roll.")
+		return
+	var right := int(Input.is_action_pressed("walk_right")) - int(Input.is_action_pressed("walk_left"))
+	var up := int(Input.is_action_pressed("walk_up")) - int(Input.is_action_pressed("walk_down"))
+	var p := _ground_under(get_viewport().get_mouse_position())
+	dusk.dodge(right, up, p.x, p.y)
 
 
 ## WASD, as a heading on screen. The core turns it into a heading on the map.
@@ -1691,6 +1705,10 @@ func _read_events() -> void:
 				if who == me and played - thorned_at > 3.0:
 					thorned_at = played
 					hud.say("%s is hurt striking you." % _a(target))
+			Event.ROLLED:
+				# A dodge roll begun (dodge.rs): dust kicked up where it set off.
+				if who == me or _seen(who):
+					effects.dust(_drawn(who, events[i + 3], events[i + 4]))
 			Event.DRIVEN_BACK:
 				# A spear's edge (edge.rs): a blow drove it back a tile, out of reach.
 				if who == me and played - driven_at > 3.0:
@@ -2473,6 +2491,10 @@ func _run_script() -> void:
 					_open_menu()
 					if print_news:
 						print("Menu opened.")
+			"roll":  # a dodge roll, east on the screen (the keys' way)
+				dusk.dodge(1, 0, 0.0, 0.0)
+				if print_news:
+					print("You roll.")
 			"guard":  # on guard, facing the nearest of the dead you see (else as you are)
 				_guard(true)
 				if print_news:

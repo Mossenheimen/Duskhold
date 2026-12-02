@@ -99,6 +99,8 @@ pub struct Rules {
     pub building: crate::build::Building,
     /// Per mille: what's left of your pace on guard, the combat stance (`guard.rs`).
     pub guard_pace: u32,
+    /// The dodge roll's numbers (`dodge.rs`; rules.toml's `[dodge]`).
+    pub dodge: crate::dodge::Dodge,
     /// Ticks a blow sets a spell's words back (`spell.rs`; rules.toml's `[casting]`).
     pub spell_setback: u32,
     /// The belt of potions (`potion.rs`).
@@ -349,6 +351,7 @@ impl Default for Rules {
             edges: crate::edge::Edges::default(),
             building: crate::build::Building::default(),
             guard_pace: 700,
+            dodge: crate::dodge::Dodge::default(),
             spell_setback: 3,
             belt: crate::potion::Belt::default(),
             strength: crate::fitness::StrengthRules::default(),
@@ -484,6 +487,11 @@ pub enum Event {
         who: ActorId,
         target: ActorId,
         damage: i32,
+    },
+    /// `who` rolled that way (`dodge.rs`): for the client's dust and pose.
+    Rolled {
+        who: ActorId,
+        dir: Dir8,
     },
     /// `who`'s blow drove `target` back a tile, breaking its hold: a spear's edge (`edge.rs`).
     DrivenBack {
@@ -1866,7 +1874,13 @@ impl World {
     /// Whether a character on `pos` could go on into the tile on side `dir`: the way's open
     /// (`Grid::can_step`), nobody else is there, and it isn't nearer what the character fears
     /// (`dread.rs`: it balks).
-    fn passable(&mut self, id: ActorId, pos: TilePos, dir: Dir8, fear: Option<TilePos>) -> bool {
+    pub(crate) fn passable(
+        &mut self,
+        id: ActorId,
+        pos: TilePos,
+        dir: Dir8,
+        fear: Option<TilePos>,
+    ) -> bool {
         let to = pos.step(dir);
         if !self.grid.can_step(pos, dir) || self.occupied.get(&to).is_some_and(|&o| o != id) {
             return false;
@@ -1898,7 +1912,7 @@ impl World {
     /// A character's footstep on `at`, a tile's walk or run: heard as far as its pace, its mail
     /// and its sneaking make it, and farther wading; a run teaches Athletics, sneaking Stealth; and
     /// under a heavy load, it works toward Strength (`fitness.rs`).
-    fn footstep(&mut self, id: ActorId, at: TilePos, run: bool, wading: bool) {
+    pub(crate) fn footstep(&mut self, id: ActorId, at: TilePos, run: bool, wading: bool) {
         let rules = self.rules;
         let Some(a) = self.actors.get(id) else {
             return;

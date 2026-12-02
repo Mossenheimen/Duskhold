@@ -137,6 +137,7 @@ pub mod event {
         QUAFFED = 120,
         WANED = 121,
         NO_ROOM = 122,
+        ROLLED = 123,
     }
 }
 
@@ -217,6 +218,7 @@ pub mod action {
         REPAIR = 49,
         BUILD = 50,
         BELT = 51,
+        DODGE = 52,
     }
 }
 
