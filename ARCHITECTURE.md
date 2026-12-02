@@ -499,6 +499,27 @@ Making a patch takes 45 ms instead of 22 (indexing its steps). The game's own pa
 - **Scope:** the first playable is one small region; everything else is a layer on a working core.
 - **Determinism bugs** (iteration order, floats) are caught by the hash tests from the first week.
 
+## The 2026-12-02 review
+
+The user: "Please develop the game architecture and gameplay mechanics further. As stated before, I want the game to be a mix of Zomboid/Path of Exile 2. The current game files are going in the right direction, but I want you to review the architecture/plan and existing code to create a better game." What follows is the code against the blend (`CONCEPT.md`, "The blend").
+
+**What's sound, and stays:**
+
+- The core: deterministic, data-driven and fast (a crowded patch's Tolling at 190,000 ticks a second), with 491 tests, saves that outlast updates, plain structs, one rule for every timed action, and intents shared by the player, a bot and the dead.
+- The data: every number in TOML, in a designer's units, checked on load; creatures, items, properties, uniques, affixes, classes, talents, spells and looks as data.
+- Path of Exile's items are well begun: quality, properties in families of tiers rolled within their range, Rares with made-up names, uniques with effects, cards in numbers, a find's best tier set by how far out it lay.
+- The client draws what the core decides, from looks made in data, in a dressed GUI.
+
+**What blocks the blend, and the fix for each:**
+
+1. **Numbers are worked out system by system.** A swing's speed is the weapon's, then its making and magic, then a hurt arm's, then tiredness, then breath; a step's pace multiplies five systems' factors; a swing's stamina folds six. A passive tree, support shards and blessings would each have to be added to every one of them. **Stats and modifiers** (`stats.rs`): every number a build can change is a `Stat`, and its sources (gear's properties and talents now; statuses, passives, shards and oaths as they come) give it modifiers of Path of Exile's three kinds: added, increased (summed), and more (each multiplying). `World::stat` applies them after what each system already works out, so nothing changes until a source names a stat; a new number a build can change goes through it from the start.
+2. **Harm is dealt in five places** (`strike`, `fly_arrow`, `scorch`, `thorns`, `bleed`), so each new kind of harm or ailment would go into each. **One hit** (`hit.rs`): a hit carries its harm by kind (physical by weapon class, fire, cold, lightning, holy) and its ailments; `World::deal` applies armour's turning, resistances, iron skin, the stagger, the events and death, once.
+3. **Timed effects are each a field of their own** (`Actor::doses`, `staggered`, `guarding`, fever's stage, a burning body). **Statuses** (`status.rs`): a kind, a magnitude, stacks and the time left, giving modifiers and ticking; potions' doses, the stagger and the ailments become statuses.
+4. **Skills are code:** a swing, a heavy swing, a shove, and six spells as `SpellKind`. **Skills as data** (`skills.toml`): a skill is its tags (attack, spell, melee, projectile, area, fire...), a delivery (strike, sweep, slam, projectile, nova, zone, self, movement), its timing, its costs (stamina, mana, later rage), its hit and its statuses; a support changes the skills whose tags it names. The spells move into it first; the plain swing stays as it is.
+5. **The client polls:** about forty bridge calls a frame, and `main.gd` is 2,900 lines. A snapshot a tick, one call for all the arrays, and `main.gd` in parts (`BACKLOG.md`). Not urgent: it costs development time, not frame time.
+
+**How it's built:** a foundation comes with the first feature that needs it, not as a rewrite ahead of play: stats and modifiers with the dodge roll and flasks (their costs and charges are the first stats); one hit and statuses with the elements; skills as data with the shards. Each keeps the tests' numbers: what's there becomes a source of the same numbers.
+
 ## Build order
 
 Game first: every step ends with something to look at or play. What each step and slice built, how it was checked and what it left is in `HISTORY.md` (with the 2026-11-09 review); what's still to build, ranked, is in `BACKLOG.md`.
@@ -510,9 +531,18 @@ Game first: every step ends with something to look at or play. What each step an
 5. **Survival rules,** in seven slices: fight or flee; grabs and doors; items; needs and moodles; day and night, light and the field of view; skills; barricades. Done 2026-11-09, followed by the 2026-11-09 review.
 6. **The first playable,** in slices: creatures as data; saves; the stash and bring-it-home XP; the ghoul and ghoul fever; the dead get up; the abbey holdout; the Tolling; death and the revenant (2026-11-09 to 11-10). Then its last: rares and bounties, magic items, rain, the Fighter, the river, the market town, the farms, a fire, pain and dread, wounds by where they land. Done 2026-11-11.
    - **Since** (the user, 2026-11-11: "Bot will be done at the very end. Please continue adding features"): the graveyard and its skeletons, crafting I, textures, the barrows and their wights, sneaking, shields, bows, cooking, wildlife and hunting, wolves, the Cleric, herbs, the look in one place, armour, climbing, the dead breaking glass (2026-11-11 and 12); core mechanics: the heavy swing, Strength and Fitness, bags, wet and cold, the Wizard (2026-11-12); the visual slices of `VISUALS.md` §16, 1 to 7, and the keys (2026-11-12); the 2026-11-13 review and cleanup; the skills' poses and the powers' effects; the zoom as Zomboid's; the fight's effects; spells aimed, and alive while they last; weapons' quality and their cards; the uniques (2026-11-13); Rares as Path of Exile's; the card in numbers, and properties for the body, skills, fire and holy harm (2026-11-14); armour as weapons are, made well or badly and magic; bows and shields too, each with properties of its own; uniques on armour, bows and shields, each effect its kind's; a property's numbers rolled within its tier, the range on the card; Arcana's levels doing more; looks as data and the kit, and the terrain in the kit (2026-11-15); each class of weapon's own edge; saves that outlast updates; decoys; repairs; doors and walls of your own; mana in place of spell slots; a spell cast from afar walked into reach; a character's walk, a little each tick; a hot bar for your powers, and a belt of potions (2026-11-16).
+   - **The blend** (2026-12-02, the user: "a mix of Zomboid/Path of Exile 2 ... review the architecture/plan and existing code to create a better game"): the review above, and `BACKLOG.md`'s queue from its eleventh.
 7. **Last of all, the bot:** `dusk-py` and training with `ppo.py`, then trained policies as NPC controllers.
 
 ## Open questions
+
+From the 2026-12-02 review, the user's to decide (each has a Default, built or to be built):
+
+- **The dodge roll's key:** Q (Default), so Space stays the shove the user asked for after the first playtest; or Path of Exile 2's Space, the shove moving to Q. Either is a remap away in the settings.
+- **Flasks:** only life and mana become flasks filled by kills (Default), or every potion, as Path of Exile 2's charms?
+- **The gems' name:** wardstone shards (Default), from the realm's broken wardstones; or Path of Exile's own, skill gems and support gems.
+- **Classes and the shards:** any class can use any shard it meets the requirement of (Default, as Path of Exile 2's), its class learning its own kinds faster; or each class its own list.
+
 
 From the 2026-11-13 review (`ARCHITECTURE.md`'s build log and `CONCEPT.md` against the code); each is the user's to decide:
 

@@ -56,6 +56,36 @@
 
 **Default** marks a choice Claude made. All of them were accepted (2026-11-05, 2026-11-06) and stand unless revisited. The review's choices are Defaults too, and not yet confirmed by the user.
 
+## The blend: Zomboid's world, Path of Exile 2's hands (2026-12-02)
+
+The user (2026-12-02): "Please develop the game architecture and gameplay mechanics further. As stated before, I want the game to be a mix of Zomboid/Path of Exile 2. The current game files are going in the right direction, but I want you to review the architecture/plan and existing code to create a better game." The review is `ARCHITECTURE.md`'s "The 2026-12-02 review"; what it decides for the game, as Defaults:
+
+- **The split.** Zomboid is the world: lethal, persistent, scarce and loud, a day and a night, needs, wounds, crowds and bases, one life and a legacy. Path of Exile 2 is your hands: a dodge roll, skills you find and shape, a build that grows, loot worth picking up and crafting on. Where they meet, Zomboid sets the cost and Path of Exile the choice: every skill has a noise, a light and a stamina or mana cost, and a build that clears fast and loud draws the horde.
+- **The pillars, for the blend** (the five below stay; these say how they meet):
+  1. **Your build is what you found and what you did.** Skills come from wardstone shards you find (Path of Exile 2's skill gems), shaped by support shards set into them; they grow by use under risk, as Zomboid's skills do.
+  2. **Every fight costs.** Stamina, mana, flask charges, wear, wounds and noise. Flasks fill again from the kills you make, so fighting pays for itself, if the noise doesn't bring more than you can put down.
+  3. **Further out is harder and richer.** An area level, from how far you are from the abbey and how deep the Dusk is, raises the dead's level (their health and harm) and the best tier of what they guard together (Path of Exile's monster and item levels).
+  4. **The realm gets worse unless you push it back.** The Long Dusk rises; the wardstones, relit in the end-game's dungeons, push it back (Path of Exile 2's atlas, as the realm's own map).
+- **What comes from Path of Exile 2, and what it becomes:**
+
+  | Path of Exile 2 | Duskhold |
+  |---|---|
+  | The dodge roll | A roll two tiles out of a tell's reach, for stamina; no invulnerability: a blow lands where you were |
+  | Skill gems, cut from uncut gems | Wardstone shards: a skill shard gives a skill, to any class, if your Strength, Fitness or a skill is up to it; found as loot, set on the bar |
+  | Support gems, in a skill's sockets | Support shards set into a skill shard (two sockets, more as it grows): more harm, more reach, more projectiles, and Duskhold's own: quieter, darker, cheaper in stamina |
+  | A gem's level | A shard grows by use under risk, as a skill does |
+  | The passive tree, ascendancy | The talents now; a compact tree per class later, its notables today's talents; an oath sworn at a holdout at level 10 |
+  | Each weapon type's own skills | Each class of weapon its skills on top of its edge: a mace's slam, a spear's thrust two tiles out, a sword's sweep, an axe's rend, a bow's volley |
+  | Flasks, filled by kills | Life and mana flasks with charges, filled by your kills and at a holdout; the other potions stay things you drink once |
+  | Elemental harm, ailments, resistances | Fire ignites, cold chills and then freezes, lightning shocks; bone, flesh and spirit resist by kind, as bone turns a blade now |
+  | Currency orbs | Reagents of the Dusk, to make a thing magic, add to it, make it rare, reroll it or scour it; found, and taken at the holdouts beside coin |
+  | Monster level, item level | Area level, from distance and the Dusk |
+  | The atlas, waystones, bosses | Dungeons opened with barrow keys (waystones), each with its modifiers; the wardstones; bosses with tells (the end-game, later) |
+  | Spirit, and lasting buffs | Later: an oath's or a shard's lasting blessing, set aside from faith or mana |
+
+- **What stays Zomboid's:** needs, wounds by part, the stagger, timed actions with tells (a skill is a timed action too, and its wind-up is its tell), noise and light, crowds, barricades and bases, food and tools running short, one life and its revenant, learning by doing.
+- **The order** is `BACKLOG.md`'s queue: its first wave the dodge roll and flasks, on the first foundation, stats and modifiers (`ARCHITECTURE.md`); then hits, statuses and the elements; then skills as data and the shards.
+
 ## The pitch
 
 An open-world survival RPG in Project Zomboid's style: wounds on each body part, everything a timed action, every sound a lure, barricades and bases, and a day and night that decide when you go out. It's set in a fallen fantasy realm where each region woke a different kind of monster, with D&D's classes and spells and Diablo's loot.
