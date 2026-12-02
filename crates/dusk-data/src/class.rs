@@ -67,6 +67,9 @@ struct TalentsFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TalentFile {
+    /// What it does to the stats: `added`, `increased`, `more` (`crate::ModsFile`).
+    #[serde(flatten)]
+    stats: crate::ModsFile,
     id: String,
     name: String,
     line: String,
@@ -357,7 +360,9 @@ fn to_talent(file: &Path, t: &TalentFile) -> Result<Talent, DataError> {
     };
     let per = |m: f64| (m * 1000.0).round() as u32;
     let chance = |c: f64| (c * 10_000.0).round() as i32;
+    let mods = t.stats.to_mods().map_err(|m| bad(&m))?;
     Ok(Talent {
+        mods,
         id: t.id.clone(),
         name: t.name.clone(),
         line: t.line.clone(),

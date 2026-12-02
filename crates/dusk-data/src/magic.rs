@@ -20,6 +20,9 @@ struct PropertiesFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PropertyFile {
+    /// What it does to the stats: `added`, `increased`, `more` (`crate::ModsFile`).
+    #[serde(flatten)]
+    stats: crate::ModsFile,
     /// A unique's effect has none: it's the unique's.
     #[serde(default)]
     id: String,
@@ -466,13 +469,15 @@ fn to_property(p: &PropertyFile, fits: Fits) -> Result<Property, String> {
     if fits == Armour && raises == Raises::Own {
         return Err("armour trains no skill of its own: skill names one".into());
     }
-    if p.line.trim().is_empty() && !numbers.iter().any(|n| n.1) {
+    let mods = p.stats.to_mods()?;
+    if p.line.trim().is_empty() && !numbers.iter().any(|n| n.1) && mods.is_empty() {
         return Err("a property does something: numbers, or a line in words".into());
     }
     let per = |m: f64| (m * 1000.0).round() as u32;
     let chance = |x: f64| (x * 10_000.0).round() as u32;
     let points = |(lo, hi): (f64, f64)| ((lo * 10.0).round() as i32, (hi * 10.0).round() as i32);
     Ok(Property {
+        mods,
         id: p.id.clone(),
         name: p.name.clone(),
         line: p.line.trim().to_string(),

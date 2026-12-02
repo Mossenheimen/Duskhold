@@ -501,6 +501,7 @@ One table of how things act on each other, written before the content, so the ga
   - *(the user, 2026-11-14: "more similar to Diablo/PoE. More numerical, except for special effects, which can be more text")* A property is its numbers on its card ("+80% damage", "+2 to Strength"); what's more than numbers stays in words.
 
   Every property reads in one line. They're rolled by rarity and by region.
+  - *(built 2026-12-02: the blend's stats)* Path of Exile's commonest properties, as stats: Brisk, Striding and Harefoot (4%, 8%, 12% increased movement speed) and Hearty, Robust and Sanguine (+6, +12, +18 to maximum life) on armour; any property or talent can name a stat now, added, increased or more.
 - **No class bias in the world's containers** (decided). A cupboard holds what it would, whoever opens it. The holdouts make every find worth something instead: trade it, sell it, swap it. A class bias on magic items can be a sandbox option.
 - **Identification:** a magic item is unknown until identified (the Lore skill, a scroll, a holdout's sage) or attuned, which may reveal a curse the hard way.
   - *(built 2026-11-11)*

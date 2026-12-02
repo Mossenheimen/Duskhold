@@ -3181,3 +3181,46 @@ potion = { life = 10, haste = 10, lasts = 5.0, time = 1.0 }
     let err = load(&folder("potion", &files)).unwrap_err();
     assert!(err.message.contains("\"muddle\""), "{err}");
 }
+
+#[test]
+fn a_propertys_stats_load_and_a_wrong_one_is_refused() {
+    use dusk_core::{ModKind, Modifier, Stat};
+    // The game's: Path of Exile's commonest, as stats (the 2026-12-02 review).
+    let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
+    let mods = |id: &str| {
+        let p = data.defs.properties.iter().find(|p| p.id == id).unwrap();
+        p.mods.clone()
+    };
+    assert_eq!(
+        mods("brisk"),
+        vec![Modifier {
+            stat: Stat::MoveSpeed,
+            kind: ModKind::Increased,
+            value: 40
+        }]
+    );
+    assert_eq!(
+        mods("sanguine"),
+        vec![Modifier {
+            stat: Stat::MaxLife,
+            kind: ModKind::Added,
+            value: 180
+        }]
+    );
+    // A stat that isn't, an added one where nothing is added, and a table misspelt: refused.
+    for (wrong, said) in [
+        ("increased = { speed = 0.1 }", "no stat \"speed\""),
+        (
+            "added = { move_speed = 1 }",
+            "nothing is added to move_speed",
+        ),
+        ("increasd = { move_speed = 0.1 }", "increasd"),
+    ] {
+        let properties =
+            format!("[[property]]\nid = \"x\"\nname = \"X\"\non = \"armour\"\n{wrong}\n");
+        let mut files = test_files(PREFABS);
+        files.push(("properties.toml", &properties));
+        let err = load(&folder("stats", &files)).unwrap_err();
+        assert!(err.message.contains(said), "{wrong}: {err}");
+    }
+}

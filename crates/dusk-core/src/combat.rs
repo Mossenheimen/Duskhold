@@ -765,8 +765,10 @@ impl World {
                 if self.heavy {
                     damage = damage * self.rules.heavy.harm as i32 / 1000;
                 }
-                // And as Strength makes it (`fitness.rs`).
-                (self.strong_harm(id, damage), None)
+                // And as Strength makes it (`fitness.rs`), then the stats (`stats.rs`).
+                let damage = self.strong_harm(id, damage);
+                let stats = [crate::stats::Stat::Damage, crate::stats::Stat::AttackDamage];
+                (self.stat(id, &stats, i64::from(damage)) as i32, None)
             }
             ActorKind::Creature(_) => {
                 let odds = creature.map_or([10_000, 0, 0], |c| c.wounds);

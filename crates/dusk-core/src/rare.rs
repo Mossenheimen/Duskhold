@@ -132,9 +132,11 @@ impl World {
                     / 1000
                     * self.stagger_pace(id)
                     / 1000;
+                // And as the stats make it (`stats.rs`): "8% increased movement speed".
+                let quick = [crate::stats::Stat::MoveSpeed];
                 let speeds = Speeds {
-                    walk: s.walk * pace / 1000,
-                    run: s.run * pace / 1000,
+                    walk: self.stat(id, &quick, i64::from(s.walk * pace / 1000)) as u32,
+                    run: self.stat(id, &quick, i64::from(s.run * pace / 1000)) as u32,
                 };
                 return Some((speeds, self.rules.path_budget, None));
             }

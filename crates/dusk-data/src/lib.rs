@@ -998,6 +998,65 @@ struct GrowsFile {
     chance: f32,
 }
 
+/// What a property or a talent does to the stats (the core's `stats.rs`), from the data's three
+/// tables, Path of Exile's kinds: `added` in the stat's own units (points of life or mana: only
+/// those take it), `increased` and `more` as shares (0.1 is 10%; below 0, reduced or less). In
+/// the tables' order (by name), so a world stays the same.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ModsFile {
+    #[serde(default)]
+    added: BTreeMap<String, f64>,
+    #[serde(default)]
+    increased: BTreeMap<String, f64>,
+    #[serde(default)]
+    more: BTreeMap<String, f64>,
+}
+
+impl ModsFile {
+    pub(crate) fn to_mods(&self) -> Result<Vec<dusk_core::Modifier>, String> {
+        use dusk_core::{ModKind, Modifier, Stat};
+        let stat = |name: &str| {
+            Stat::from_id(name).ok_or_else(|| {
+                let names: Vec<&str> = Stat::ALL.iter().map(|s| s.id()).collect();
+                format!("no stat {name:?}: one of {}", names.join(", "))
+            })
+        };
+        let mut out = Vec::new();
+        for (name, &points) in &self.added {
+            let stat = stat(name)?;
+            if stat.unit() == 0 {
+                return Err(format!(
+                    "nothing is added to {name}: it's increased or more"
+                ));
+            }
+            if !(-200.0..=200.0).contains(&points) {
+                return Err(format!("added {name} is -200 to 200 points"));
+            }
+            let value = (points * f64::from(stat.unit())).round() as i32;
+            out.push(Modifier {
+                stat,
+                kind: ModKind::Added,
+                value,
+            });
+        }
+        for (kind, table) in [
+            (ModKind::Increased, &self.increased),
+            (ModKind::More, &self.more),
+        ] {
+            for (name, &share) in table {
+                let stat = stat(name)?;
+                if !(-0.9..=5.0).contains(&share) {
+                    return Err(format!("{name} is a share from -0.9 to 5"));
+                }
+                let value = (share * 1000.0).round() as i32;
+                out.push(Modifier { stat, kind, value });
+            }
+        }
+        Ok(out)
+    }
+}
+
 fn fail(file: &Path, message: impl Into<String>) -> DataError {
     DataError {
         file: file.to_path_buf(),

@@ -158,7 +158,9 @@ impl World {
             return 0;
         }
         let talents: i32 = self.talents_of(id).map(|t| t.mana).sum();
-        class + talents + self.boosts(id).mana
+        let base = class + talents + self.boosts(id).mana;
+        // And as the stats make it (`stats.rs`).
+        self.stat(id, &[crate::stats::Stat::MaxMana], i64::from(base)) as i32
     }
 
     /// The mana `id` has now, in thousandths of a point.
@@ -178,7 +180,9 @@ impl World {
         };
         let level = u32::from(self.skill_level(id, Skill::Arcana));
         let more = level * self.rules.skills.arcana_regen + self.boosts(id).mana_regen;
-        (i64::from(class.mana_regen) * i64::from(1000 + more) / 1000) as i32
+        let base = i64::from(class.mana_regen) * i64::from(1000 + more) / 1000;
+        // And as the stats make it (`stats.rs`).
+        self.stat(id, &[crate::stats::Stat::ManaRegen], base) as i32
     }
 
     /// Each tick: the living's mana comes back toward the most they hold (and what's more than
@@ -207,9 +211,12 @@ impl World {
         };
         let level = self.skill_level(id, Skill::Arcana);
         let ticks = self.rules.skills.cast_ticks(s.cast, level);
-        self.talents_of(id)
+        let ticks = self
+            .talents_of(id)
             .fold(ticks, |t, talent| per(t, talent.cast))
-            .max(1)
+            .max(1);
+        // And as the stats make it quicker (`stats.rs`).
+        self.quicken(id, &[crate::stats::Stat::CastSpeed], ticks)
     }
 
     /// The harm `id`'s `spell` does, least and most: the spell's, more with Arcana.
@@ -218,7 +225,11 @@ impl World {
             return (0, 0);
         };
         let level = self.skill_level(id, Skill::Arcana);
-        self.rules.skills.spell_harm(s.damage, level)
+        let (lo, hi) = self.rules.skills.spell_harm(s.damage, level);
+        // And as the stats make it (`stats.rs`): "20% increased spell damage".
+        let stats = [crate::stats::Stat::Damage, crate::stats::Stat::SpellDamage];
+        let more = |n: i32| self.stat(id, &stats, i64::from(n)) as i32;
+        (more(lo), more(hi))
     }
 
     /// The ticks `id`'s `spell` lasts on its spot: the spell's, longer with Arcana. Fire's flash

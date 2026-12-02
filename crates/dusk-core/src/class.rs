@@ -129,11 +129,14 @@ pub struct Talent {
     pub cast: u32,
     pub range: i32,
     pub hush: u32,
+    /// What it does to the stats (`stats.rs`): added, increased and more.
+    pub mods: Vec<crate::stats::Modifier>,
 }
 
 impl Default for Talent {
     fn default() -> Talent {
         Talent {
+            mods: Vec::new(),
             id: String::new(),
             name: String::new(),
             line: String::new(),
@@ -333,7 +336,9 @@ impl World {
         let rate = per(rate, self.cold_cost(id));
         let rate = per(rate, self.fitness_cost(id));
         let vigour = self.dose(id, crate::potion::Effect::Vigour).clamp(0, 1000);
-        per(rate, (1000 - vigour) as u32) as i32
+        let rate = per(rate, (1000 - vigour) as u32);
+        // And as the stats make it (`stats.rs`).
+        self.stat(id, &[crate::stats::Stat::StaminaCost], i64::from(rate)) as i32
     }
 
     /// The ticks a blow of the dead's slows `id` (`grab.rs`, the stagger): the rules', by its

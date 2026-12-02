@@ -452,6 +452,9 @@ impl Defs {
         if p.mana_regen > 0 {
             out.push(format!("+{} mana regeneration", mille(p.mana_regen)));
         }
+        // What it does to the stats (`stats.rs`): "+12 to maximum life", "8% increased movement
+        // speed".
+        out.extend(p.mods.iter().map(|m| m.words()));
         let skill = match p.raises {
             Raises::Nothing => None,
             Raises::Skill(s) => Some(s.name()),

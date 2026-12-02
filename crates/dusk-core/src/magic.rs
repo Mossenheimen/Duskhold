@@ -195,6 +195,8 @@ pub enum Raises {
 /// A property (or a curse): what it does, in the core's units. Per mille is 1000 for none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Property {
+    /// What it does to the stats (`stats.rs`): added, increased and more, Path of Exile's kinds.
+    pub mods: Vec<crate::stats::Modifier>,
     pub id: String,
     /// The word it puts before an item's name, and its line on the card: in words, for what's
     /// more than numbers (Hallowed, a unique's effect); empty, and the card says its numbers
@@ -306,6 +308,7 @@ impl Property {
             fire: span(self.fire),
             holy: span(self.holy),
             thorns: span(self.thorns),
+            mods: self.mods.iter().map(|m| m.scaled(by)).collect(),
             ..self.clone()
         }
     }
@@ -414,6 +417,7 @@ impl Boosts {
 impl Default for Property {
     fn default() -> Property {
         Property {
+            mods: Vec::new(),
             id: String::new(),
             name: String::new(),
             line: String::new(),

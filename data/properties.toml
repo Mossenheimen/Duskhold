@@ -1118,3 +1118,57 @@ on = "armour"
 family = "replenish_worn"
 tier = 3
 mana_regen = 0.45
+
+# Since the 2026-12-02 review (the blend): Path of Exile's commonest properties, as stats
+# (crates/dusk-core/src/stats.rs): increased and more as shares (0.1 is 10%), added in points.
+# Faster on your feet (Path of Exile's boots).
+
+[[property]]
+id = "brisk"
+name = "Brisk"
+on = "armour"
+family = "stride"
+tier = 1
+increased = { move_speed = 0.04 }
+
+[[property]]
+id = "striding"
+name = "Striding"
+on = "armour"
+family = "stride"
+tier = 2
+increased = { move_speed = 0.08 }
+
+[[property]]
+id = "harefoot"
+name = "Harefoot"
+on = "armour"
+family = "stride"
+tier = 3
+increased = { move_speed = 0.12 }
+
+# More life to lose (Path of Exile's "+# to maximum Life").
+
+[[property]]
+id = "hearty"
+name = "Hearty"
+on = "armour"
+family = "life"
+tier = 1
+added = { max_life = 6 }
+
+[[property]]
+id = "robust"
+name = "Robust"
+on = "armour"
+family = "life"
+tier = 2
+added = { max_life = 12 }
+
+[[property]]
+id = "sanguine"
+name = "Sanguine"
+on = "armour"
+family = "life"
+tier = 3
+added = { max_life = 18 }

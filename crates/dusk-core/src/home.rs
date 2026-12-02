@@ -96,9 +96,11 @@ impl World {
         match a.kind {
             ActorKind::Character => {
                 let levels = i32::from(self.rules.deeds.level(a.deeds)) - 1;
-                self.rules.combat.character_health
+                let base = self.rules.combat.character_health
                     + levels * self.rules.deeds.health
-                    + self.talent_health(id)
+                    + self.talent_health(id);
+                // And as the stats make it (`stats.rs`): "+12 to maximum life".
+                self.stat(id, &[crate::stats::Stat::MaxLife], i64::from(base)) as i32
             }
             ActorKind::Creature(_) => self.stats(id).map_or(0, |c| c.health),
         }

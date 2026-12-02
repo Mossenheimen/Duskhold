@@ -664,6 +664,10 @@ impl World {
         let mut swing = self.hampered(id, self.steady_swing(id));
         // And as the cold makes it shiver (`cold.rs`).
         swing.hit = self.numbed(id, self.shaken(id, swing.hit));
+        // And as the stats make it quicker (`stats.rs`): "10% increased attack speed".
+        let quick = [crate::stats::Stat::AttackSpeed];
+        swing.wind_up = self.quicken(id, &quick, swing.wind_up);
+        swing.recovery = self.quicken(id, &quick, swing.recovery);
         swing
     }
 
