@@ -130,6 +130,9 @@ enum Event {
 	AFFLICTED = 124,
 	SHATTERED = 125,
 	LEAPT = 126,
+	SHARD_SET = 127,
+	SHARD_UNSET = 128,
+	SHARD_GREW = 129,
 }
 
 ## An item's kind, by definition (DuskWorld.item_kinds()).
@@ -150,6 +153,7 @@ enum Item {
 	DECOY = 13,
 	PIECE = 14,
 	POTION = 15,
+	SHARD = 16,
 }
 
 ## An actor's timed action (DuskWorld.actor_actions(): four numbers an actor).
@@ -206,6 +210,8 @@ enum Action {
 	BUILD = 50,
 	BELT = 51,
 	DODGE = 52,
+	UNSHARD = 53,
+	SET_SHARD = 54,
 }
 
 ## A moodle (DuskWorld.character_moodles(): which, then its level).

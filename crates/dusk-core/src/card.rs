@@ -568,6 +568,7 @@ impl World {
                 | ItemKind::Armour(_)
                 | ItemKind::Light { .. }
                 | ItemKind::Potion(_)
+                | ItemKind::Shard { .. }
         );
         if !carded && !item.magic.is_magic() {
             return Vec::new();
@@ -582,6 +583,7 @@ impl World {
             ItemKind::Armour(a) => self.armour_numbers(&mut c, item, &a, def.weight),
             ItemKind::Light { radius, wane } => self.light_numbers(&mut c, item, radius, wane),
             ItemKind::Potion(d) => self.potion_numbers(&mut c, d, item.spent),
+            ItemKind::Shard { spell } => self.shard_numbers(&mut c, item, spell, mine),
             _ => {}
         }
         c.rule();
@@ -617,6 +619,7 @@ impl World {
             Some(ItemKind::Armour(_)) => "Armour".into(),
             Some(ItemKind::Light { .. }) => "Light".into(),
             Some(ItemKind::Potion(_)) => "Potion".into(),
+            Some(ItemKind::Shard { .. }) => "Wardstone shard".into(),
             _ => String::new(),
         };
         let rarity = if item.magic.is_magic() {
@@ -632,6 +635,59 @@ impl World {
         if !line.is_empty() {
             c.add(CardStyle::Kind, line, "");
         }
+    }
+
+    /// A shard's numbers (`shard.rs`): its level and how far it has grown, then the spell it holds
+    /// as it would be cast at that level (its cost from `mine`'s own pool, a Wizard's mana), what
+    /// it needs, and what it does, in words.
+    fn shard_numbers(&self, c: &mut Lines, item: &Item, spell: u16, mine: Option<ActorId>) {
+        let Some(s) = self.spell(spell) else {
+            return;
+        };
+        let level = self.shard_level(item);
+        let grown = match self.shard_next(item) {
+            Some(next) => format!("{level} ({} / {next})", item.grown),
+            None => format!("{level}, its last"),
+        };
+        c.stat("Level", grown, false);
+        c.stat("Spell", s.name.clone(), false);
+        let (pool, cost) = match mine {
+            Some(me) => self.spell_cost(me, spell),
+            None => (crate::shard::Pool::Mana, s.mana),
+        };
+        let cost = match pool {
+            crate::shard::Pool::Mana => format!("{} mana", mana_points(cost)),
+            crate::shard::Pool::Faith => format!("{} faith", mana_points(cost)),
+            crate::shard::Pool::Stamina => format!("{} stamina", points(cost)),
+        };
+        c.stat("Costs", cost, false);
+        if s.damage.1 > 0 {
+            let more = i64::from(1000 + u32::from(level - 1) * self.rules.shards.harm);
+            let lift = |n: i32| (i64::from(n) * more / 1000) as i32;
+            let harm = span((lift(s.damage.0), lift(s.damage.1)));
+            c.stat("Harm", format!("{harm} {}", s.element.id()), level > 1);
+        }
+        c.stat("Words", seconds(s.cast), false);
+        c.stat("Range", tiles(s.range), false);
+        if s.chains > 0 {
+            let leaps = format!("{} times, {} each", s.chains, tiles(s.radius));
+            c.stat("Leaps on", leaps, false);
+        }
+        for &(need, at) in &s.requires {
+            c.stat("Needs", format!("{} {at}", need.name()), false);
+        }
+        c.rule();
+        c.add(CardStyle::Effect, capital(&s.line), "");
+        c.rule();
+        c.add(
+            CardStyle::Effect,
+            format!(
+                "A wardstone shard: set in a socket, {} is yours, whatever your class; it grows as \
+                 you cast it",
+                s.name
+            ),
+            "",
+        );
     }
 
     /// A potion's numbers (`potion.rs`): what it does, for how long, and how long it takes to

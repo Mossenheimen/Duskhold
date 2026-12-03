@@ -66,6 +66,10 @@ struct ItemFile {
     /// A potion, drunk to work on you a while (`potion.rs` in the core).
     #[serde(default)]
     potion: Option<PotionFile>,
+    /// A wardstone shard: the spell it holds, by id (`shard.rs` in the core; linked once the
+    /// spells are read: `link_shards`).
+    #[serde(default)]
+    shard: Option<String>,
     /// Oil: poured on a body and set alight, it burns it (`oil = true`).
     #[serde(default)]
     oil: bool,
@@ -571,6 +575,42 @@ fn eaten(file: &Path, id: &str, what: &str, off: f64, time: f64) -> Result<(i32,
     Ok(((off * 1000.0).round() as i32, (t as u32).max(1)))
 }
 
+/// The shards' spells (`shard = "spell id"`), linked once the spells are read: each item file read
+/// again for its shards alone.
+pub(crate) fn link_shards(dir: &Path, defs: &mut Defs) -> Result<(), DataError> {
+    #[derive(Deserialize)]
+    struct Shards {
+        #[serde(default)]
+        item: Vec<Shard>,
+    }
+    #[derive(Deserialize)]
+    struct Shard {
+        id: String,
+        #[serde(default)]
+        shard: Option<String>,
+    }
+    for file in files_maybe(&dir.join("items"))? {
+        for i in read::<Shards>(&file)?.item {
+            let Some(spell) = i.shard else {
+                continue;
+            };
+            let Some(n) = defs.spells.iter().position(|s| s.id == spell) else {
+                return Err(fail(
+                    &file,
+                    format!(
+                        "item {:?}: shard: no spell called {spell:?} in spells.toml",
+                        i.id
+                    ),
+                ));
+            };
+            if let Some(d) = defs.items.iter_mut().find(|d| d.id == i.id) {
+                d.kind = ItemKind::Shard { spell: n as u16 };
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Loads the items and loot tables and puts the `Defs` together.
 pub(crate) fn load_defs(
     dir: &Path,
@@ -614,12 +654,13 @@ pub(crate) fn load_defs(
                 i.decoy.is_some(),
                 i.piece.is_some(),
                 i.potion.is_some(),
+                i.shard.is_some(),
             ];
             if kinds.iter().filter(|&&k| k).count() > 1 {
                 return Err(fail(
                     &file,
                     format!(
-                        "item {:?} is more than one of weapon, bandage, food, drink, light, cure, oil, holy, shield, bow, armour, bag, decoy, piece and potion",
+                        "item {:?} is more than one of weapon, bandage, food, drink, light, cure, oil, holy, shield, bow, armour, bag, decoy, piece, potion and shard",
                         i.id
                     ),
                 ));
@@ -710,6 +751,15 @@ pub(crate) fn load_defs(
                 decoy(&file, &i.id, d)?
             } else if let Some(p) = &i.potion {
                 potion(&file, &i.id, p)?
+            } else if i.shard.is_some() {
+                // Its spell's number once the spells are read (`link_shards`).
+                if i.stack != 1 {
+                    return Err(fail(
+                        &file,
+                        format!("item {:?}: a shard grows on its own: stack 1", i.id),
+                    ));
+                }
+                ItemKind::Shard { spell: u16::MAX }
             } else if let Some(p) = &i.piece {
                 ItemKind::Piece(match p.as_str() {
                     "door" => dusk_core::Piece::Door,

@@ -45,7 +45,7 @@ const ACROSS := 12
 ## The figure (Path of Exile 2's paper doll): what's in hand to the left, the off arm to the right,
 ## the head over the body, the bag on your back beside the head, arms and legs either side of the
 ## body's foot, and the belt's loops under it. Each slot: its name, its cells, its top-left.
-const FIGURE := Vector2(580, 320)
+const FIGURE := Vector2(580, 392)
 const SLOTS := {
 	"hand": ["In hand", Vector2i(2, 4), Vector2(0, 0)],
 	"head": ["Head", Vector2i(2, 2), Vector2(240, 0)],
@@ -56,6 +56,9 @@ const SLOTS := {
 	"legs": ["Legs", Vector2i(2, 2), Vector2(360, 160)],
 }
 const BELT_AT := Vector2(190, 270)
+## The sockets for wardstone shards (shard.rs), a row under the belt: what's set in them is
+## yours to cast, its level its count.
+const SHARDS_AT := Vector2(140, 336)
 ## Where a piece of armour shows: the slot of the first place it covers (DuskWorld.item_covers()'
 ## bits), and the rest of what it covers dimmed.
 const PLACES := [[1, "head"], [2, "torso"], [4, "arms"], [8, "legs"]]
@@ -225,7 +228,8 @@ func _pack_state() -> Array:
 		_dusk.character_belt(), _dusk.character_hands(), _dusk.character_light(),
 		_dusk.character_shield(), _dusk.character_worn(), _dusk.character_labels(),
 		_dusk.character_rarity(), _dusk.worn_labels(), _dusk.shield_label(),
-		_dusk.character_bag(), _dusk.character_pockets(), _dusk.character_load(), _dusk.coins()]
+		_dusk.character_bag(), _dusk.character_pockets(), _dusk.character_load(), _dusk.coins(),
+		_dusk.character_shards(), _dusk.shard_sockets()]
 
 
 func _reach_state() -> Array:
@@ -309,6 +313,16 @@ func _draw_pack() -> void:
 				"label": labels[2 + slot] if 2 + slot < labels.size() else _name(belt[i + 1])}
 		figure.add_child(_slot("belt%d" % (k + 1), Prompts.key("belt_%d" % (k + 1)), Vector2i.ONE,
 			BELT_AT + Vector2(k * CELL, 0), thing))
+	# The shards in their sockets, each its level as its count.
+	var shards: PackedInt32Array = _shown_pack[16]
+	for k in int(_shown_pack[17]):
+		var thing := {}
+		if k * 4 + 3 < shards.size():
+			var def := shards[k * 4]
+			thing = {"from": "socket", "socket": k, "def": def, "count": shards[k * 4 + 1],
+				"cond": 1000, "rarity": 0, "label": _name(def)}
+		figure.add_child(_slot("shard%d" % (k + 1), "Shard", Vector2i.ONE,
+			SHARDS_AT + Vector2(k * CELL, 0), thing))
 	# The pockets' grid, and the bag's beside it.
 	var stacks := _stacks(items, cells, bagged, labels, rarity)
 	var grids := HBoxContainer.new()
@@ -1069,6 +1083,8 @@ func _equip(id: String, slot: int, def: int, loop: int) -> void:
 				_dusk.wield(h.slot, h.def)
 		"back", "head", "torso", "arms", "legs":
 			_dusk.wear(h.slot, h.def)
+		_ when id.begins_with("shard"):
+			bag.set_shard(h.slot, h.def)
 		_:
 			if h.get("loop", 0) == 0 and _dusk.belt_check(h.slot, h.def) > 0:
 				_dusk.belt_item(h.slot, h.def)
@@ -1079,6 +1095,8 @@ func _equip(id: String, slot: int, def: int, loop: int) -> void:
 ## Whether a thing of `def`'s kind goes in the figure's slot `id`.
 func _fits(id: String, def: int) -> bool:
 	var kind := _kind(def)
+	if id.begins_with("shard"):
+		return kind == Item.SHARD
 	match id:
 		"hand":
 			return kind == Item.WEAPON or kind == Item.BOW
@@ -1111,6 +1129,8 @@ func _take_off(what: Dictionary) -> void:
 			_dusk.take_off(what.piece, what.def)
 		"belt":
 			_dusk.belt_item(what.slot, what.def)
+		"socket":
+			_dusk.unshard(what.socket)
 		"back":
 			if say.is_valid():
 				say.call("Your bag stays on your back: put another on, or drop it with what's in it.")
@@ -1310,6 +1330,8 @@ func _card_for(what: Dictionary) -> Array:
 			shown = bag.card_of(_dusk.item_card(-1), _dusk.card_lines(-1))
 		"worn":
 			shown = bag.card_of(_dusk.item_card(-2 - what.piece), _dusk.card_lines(-2 - what.piece))
+		"socket":
+			shown = bag.card_of(_dusk.item_card(-100 - what.socket), _dusk.card_lines(-100 - what.socket))
 		"store":
 			shown = bag.card_of(_dusk.store_card(what.at.x, what.at.y, what.slot),
 				_dusk.store_card_lines(what.at.x, what.at.y, what.slot))
@@ -1330,6 +1352,8 @@ func _card_for(what: Dictionary) -> Array:
 			word = "Buy"
 		"hand", "shield", "worn":
 			word = "Take off"
+		"socket":
+			word = "Take out"
 		"light":
 			word = "Put out"
 	if word != "":

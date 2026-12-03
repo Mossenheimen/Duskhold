@@ -23,4 +23,9 @@ items = [
   { item = "life_potion", weight = 2, count = [1, 2] },   # items/potions.toml
   { item = "haste_potion", weight = 1 },
   { item = "iron_skin_potion", weight = 1 },
+  # Wardstone shards (items/shards.toml): the fight's spells.
+  { item = "firebolt_shard", weight = 1 },
+  { item = "frostbolt_shard", weight = 1 },
+  { item = "spark_shard", weight = 1 },
+  { item = "fireball_shard", weight = 1 },
 ]

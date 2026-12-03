@@ -17,4 +17,12 @@ items = [
   { item = "iron_helm", weight = 1, magic = 0.4, unique = 0.08 },   # and his helm
   { item = "haste_potion", weight = 1 },       # old work (items/potions.toml), stoppered with wax
   { item = "iron_skin_potion", weight = 1 },
+  # Wardstone shards (items/shards.toml), buried with the old dead: every spell's.
+  { item = "firebolt_shard", weight = 1 },
+  { item = "frostbolt_shard", weight = 1 },
+  { item = "spark_shard", weight = 1 },
+  { item = "fire_nova_shard", weight = 1 },
+  { item = "fireball_shard", weight = 1 },
+  { item = "silence_shard", weight = 1 },
+  { item = "fog_shard", weight = 1 },
 ]

@@ -480,8 +480,9 @@ pub fn load(dir: &Path) -> Result<Data, DataError> {
             ));
         }
     }
-    // The spells before the classes: a class knows some of them.
+    // The spells before the classes: a class knows some of them, and a shard holds one.
     defs.spells = spells::load(dir, &defs)?;
+    items::link_shards(dir, &mut defs)?;
     (defs.classes, defs.talents) = class::load(dir, &defs)?;
     items::check_room(dir, &rules_file, &defs)?;
     if let Some(m) = &raw.magic {
@@ -640,6 +641,9 @@ struct RulesFile {
     /// Optional: with no [ailments], the elements' are the core's default.
     #[serde(default)]
     ailments: Option<AilmentsFile>,
+    /// Optional: with no [shards], wardstone shards are as the core's default.
+    #[serde(default)]
+    shards: Option<ShardsFile>,
     /// Optional: with no [injury], wounds by where they land use the core's defaults.
     #[serde(default)]
     injury: Option<injury::InjuryFile>,
@@ -673,6 +677,20 @@ struct RulesFile {
 #[serde(deny_unknown_fields)]
 struct ShieldRulesFile {
     pace: f64,
+}
+
+/// Wardstone shards (the core's `shard.rs`): the sockets a character has; the casts a shard needs
+/// to reach each level past the first, and how much more harm a level gives; the stamina points a
+/// spell's mana point costs one with neither mana nor faith; and the seconds to set one or take it
+/// out.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShardsFile {
+    sockets: u8,
+    levels: Vec<u32>,
+    harm: f64,
+    stamina: f64,
+    time: f64,
 }
 
 /// The elements' ailments (the core's `status.rs`), each by a hit's harm of its element against
@@ -1538,6 +1556,32 @@ fn to_rules(file: &Path, r: &RulesFile) -> Result<Rules, DataError> {
             return Err(fail(file, "guard.pace is a share above 0 and at most 1"));
         }
         rules.guard_pace = (g.pace * 1000.0).round() as u32;
+    }
+    if let Some(s) = &r.shards {
+        let rising = s.levels.windows(2).all(|w| w[0] < w[1]);
+        if !(1..=12).contains(&s.sockets)
+            || s.levels.len() > 9
+            || s.levels.first().is_some_and(|&p| p == 0)
+            || !rising
+            || !(0.0..=1.0).contains(&s.harm)
+            || !(0.0..=10.0).contains(&s.stamina)
+            || !(0.1..=10.0).contains(&s.time)
+        {
+            return Err(fail(
+                file,
+                "shards: 1 to 12 sockets; up to 9 levels, each more casts than the last; harm a \
+                 level 0 to 1; stamina 0 to 10 a mana point; time 0.1 to 10 seconds",
+            ));
+        }
+        let mut levels = [0; 9];
+        levels[..s.levels.len()].copy_from_slice(&s.levels);
+        rules.shards = dusk_core::ShardRules {
+            sockets: s.sockets,
+            levels,
+            harm: (s.harm * 1000.0).round() as u32,
+            stamina: (s.stamina * 1000.0).round() as u32,
+            time: (s.time * dusk_core::world::TICKS_PER_SECOND as f64).round() as u32,
+        };
     }
     if let Some(a) = &r.ailments {
         let shares = [a.ignite, a.burn, a.chill, a.frost, a.shock, a.shocked];

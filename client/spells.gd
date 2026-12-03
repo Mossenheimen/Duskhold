@@ -9,7 +9,7 @@ const Prompts = preload("res://prompts.gd")
 const Spell = preload("res://codes.gd").Spell
 
 ## The numbers a spell takes in DuskWorld.spell_info() (main.gd reads it too).
-const INFO := 11
+const INFO := 12
 
 ## Readies a spell, by its number (main.gd's).
 var ready_spell: Callable
@@ -52,7 +52,9 @@ func describe(spell: int, info: PackedInt32Array) -> String:
 	if i + INFO > info.size():
 		return ""
 	var mana := info[i + 1]
-	var cost := "no mana" if mana == 0 else "%d mana" % mana
+	# What it costs you, in your own pool (shard.rs): a Wizard's mana, a Cleric's faith, stamina.
+	var pool: String = ["mana", "faith", "stamina"][clampi(info[i + 11], 0, 2)]
+	var cost := "no %s" % pool if mana == 0 else "%d %s" % [mana, pool]
 	if info[i + 7] >= 0 and info[i + 7] < _items.size():
 		cost += " and " + _items[info[i + 7]]
 	var line := "%s  ·  %.1f s  ·  %d tiles" % [cost, info[i + 2] / 10.0, info[i + 3]]
@@ -100,7 +102,10 @@ func _draw(known: PackedInt32Array, mana: PackedInt32Array, info: PackedInt32Arr
 	var now := mana[0] if mana.size() > 2 else 0
 	var most := mana[1] if mana.size() > 2 else 0
 	var back := mana[2] if mana.size() > 2 else 0
-	_list.add_child(Look.line("Spells  ·  %d of %d mana  ·  %s back a second" % [now, most, regen(back)], Look.HEADING))
+	if most > 0:
+		_list.add_child(Look.line("Spells  ·  %d of %d mana  ·  %s back a second" % [now, most, regen(back)], Look.HEADING))
+	else:
+		_list.add_child(Look.line("Spells  ·  from your shards", Look.HEADING))
 	for k in known.size():
 		var spell := known[k]
 		var row := HBoxContainer.new()

@@ -330,6 +330,8 @@ impl World {
         self.set_actors(state.actors, state.characters, state.sounds);
         // An older save's pack and containers, with no cells, laid out on their grids (`pack.rs`).
         self.settle();
+        // A character from before shards gets its kit's set (`shard.rs`).
+        self.attune_older();
         Ok(state.memory)
     }
 }
@@ -538,6 +540,8 @@ impl Remap {
             strain: _,
             doses: _,
             statuses: _,
+            shards,
+            attuned: _,
         } = a;
         if let ActorKind::Creature(n) = kind {
             *n = self.creatures.get(*n)?;
@@ -547,7 +551,8 @@ impl Remap {
             .chain(shield.iter_mut())
             .chain(bag.iter_mut())
             .chain(items.iter_mut())
-            .chain(worn.iter_mut());
+            .chain(worn.iter_mut())
+            .chain(shards.iter_mut());
         for item in carried {
             self.item(item, defs)?;
         }
@@ -592,6 +597,7 @@ impl Remap {
             belt: _,
             cell: _,
             spent: _,
+            grown: _,
         } = item;
         *def = self.items.get(*def)?;
         let Magic {

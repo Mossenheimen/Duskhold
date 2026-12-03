@@ -1283,6 +1283,22 @@ fn the_elements_ailments_load_and_a_chill_past_most_is_refused() {
 }
 
 #[test]
+fn a_shard_of_no_spell_and_a_need_of_no_skill_are_refused() {
+    let lost =
+        "[[item]]\nid = \"lost_shard\"\nname = \"lost shard\"\nweight = 0.1\nshard = \"lost\"\n";
+    let mut files = test_files(PREFABS);
+    files.push(("items/lost.toml", lost));
+    let err = load(&folder("lost_shard", &files)).unwrap_err();
+    assert!(err.message.contains("no spell called \"lost\""), "{err}");
+    let odd = "[[spell]]\nid = \"odd\"\nname = \"Odd\"\nline = \"\"\nkind = \"bolt\"\n\
+               cast = 1.0\nrange = 5\ndamage = [1, 2]\nrequires = { juggling = 2 }\n";
+    let mut files = test_files(PREFABS);
+    files.push(("spells.toml", odd));
+    let err = load(&folder("odd_need", &files)).unwrap_err();
+    assert!(err.message.contains("requires"), "{err}");
+}
+
+#[test]
 fn the_deads_resistances_by_kind_load_in_the_games_data() {
     let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
     let takes = |id: &str| {
@@ -2253,26 +2269,46 @@ fn the_wizard_and_its_spells_load_and_a_spell_that_does_nothing_is_refused() {
     let wizard = defs.classes.iter().find(|c| c.id == "wizard").unwrap();
     // Mana, as Diablo's: 40 to hold, 0.4 back a second (in thousandths of a point).
     assert_eq!((wizard.mana, wizard.mana_regen), (40_000, 400));
-    let known: Vec<&str> = wizard
-        .spells
+    // Since the blend, none of its own: its kit's wardstone shards, set as it starts (the bar's four:
+    // the three elements' bolts and the way out of a crowd); Fireball, Light, Silence and Fog found.
+    assert!(wizard.spells.is_empty());
+    let kit = &wizard.kit.as_ref().expect("its own kit").pack;
+    let shards: Vec<&str> = kit
         .iter()
-        .map(|&s| defs.spells[usize::from(s)].id.as_str())
+        .filter_map(|i| match defs.items[usize::from(i.def)].kind {
+            dusk_core::ItemKind::Shard { spell } => {
+                Some(defs.spells[usize::from(spell)].id.as_str())
+            }
+            _ => None,
+        })
         .collect();
-    // Since the second playtest, the fight's spells first (the bar's four), none wanting a
-    // reagent; since the blend, the three elements' bolts and the way out of a crowd.
-    assert_eq!(
-        known,
-        [
-            "firebolt",
-            "frostbolt",
-            "spark",
-            "fire_nova",
-            "fireball",
-            "light",
-            "silence",
-            "fog"
-        ]
-    );
+    assert_eq!(shards, ["firebolt", "frostbolt", "spark", "fire_nova"]);
+    // Every spell has its shard (items/shards.toml), and what it needs.
+    for spell in &defs.spells {
+        let id = format!("{}_shard", spell.id);
+        let shard = defs
+            .items
+            .iter()
+            .find(|i| i.id == id)
+            .unwrap_or_else(|| panic!("{id}"));
+        let dusk_core::ItemKind::Shard { spell: held } = shard.kind else {
+            panic!("{id} is a shard");
+        };
+        assert_eq!(defs.spells[usize::from(held)].id, spell.id);
+    }
+    let needs = |id: &str| {
+        defs.spells
+            .iter()
+            .find(|s| s.id == id)
+            .unwrap()
+            .requires
+            .clone()
+    };
+    let arcana = dusk_core::Need::Skill(dusk_core::Skill::Arcana);
+    assert_eq!(needs("fireball"), [(arcana, 2)]);
+    assert_eq!(needs("silence"), [(arcana, 1)]);
+    assert!(needs("firebolt").is_empty() && needs("light").is_empty());
+    assert_eq!(data.rules.shards, dusk_core::ShardRules::default());
     let frost = defs.spells.iter().find(|s| s.id == "frostbolt").unwrap();
     assert_eq!(
         (

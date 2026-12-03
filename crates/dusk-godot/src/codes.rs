@@ -141,6 +141,9 @@ pub mod event {
         AFFLICTED = 124,
         SHATTERED = 125,
         LEAPT = 126,
+        SHARD_SET = 127,
+        SHARD_UNSET = 128,
+        SHARD_GREW = 129,
     }
 }
 
@@ -163,6 +166,7 @@ pub mod item {
         DECOY = 13,
         PIECE = 14,
         POTION = 15,
+        SHARD = 16,
     }
 }
 
@@ -222,6 +226,8 @@ pub mod action {
         BUILD = 50,
         BELT = 51,
         DODGE = 52,
+        UNSHARD = 53,
+        SET_SHARD = 54,
     }
 }
 

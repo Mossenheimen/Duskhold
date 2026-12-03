@@ -103,6 +103,8 @@ pub struct Rules {
     pub dodge: crate::dodge::Dodge,
     /// The elements' ailments (`status.rs`; rules.toml's `[ailments]`).
     pub ailments: crate::status::AilmentRules,
+    /// Wardstone shards (`shard.rs`; rules.toml's `[shards]`).
+    pub shards: crate::shard::ShardRules,
     /// Flasks' charges from kills (`potion.rs`; rules.toml's `[flask]`).
     pub flask: crate::potion::FlaskRules,
     /// Ticks a blow sets a spell's words back (`spell.rs`; rules.toml's `[casting]`).
@@ -357,6 +359,7 @@ impl Default for Rules {
             guard_pace: 700,
             dodge: crate::dodge::Dodge::default(),
             ailments: crate::status::AilmentRules::default(),
+            shards: crate::shard::ShardRules::default(),
             flask: crate::potion::FlaskRules::default(),
             spell_setback: 3,
             belt: crate::potion::Belt::default(),
@@ -518,6 +521,22 @@ pub enum Event {
     /// `who` was put down frozen, and shattered (`status.rs`): it won't get up.
     Shattered {
         who: ActorId,
+    },
+    /// `who` set a shard (`item`, its definition) in a socket: its spell is `who`'s (`shard.rs`).
+    ShardSet {
+        who: ActorId,
+        item: u16,
+    },
+    /// `who` took a shard out of its socket, into the pack: its spell is gone with it.
+    ShardUnset {
+        who: ActorId,
+        item: u16,
+    },
+    /// The shard (`item`) set in one of `who`'s sockets grew to `level`.
+    ShardGrew {
+        who: ActorId,
+        item: u16,
+        level: u8,
     },
     /// `who`'s blow drove `target` back a tile, breaking its hold: a spear's edge (`edge.rs`).
     DrivenBack {

@@ -234,9 +234,11 @@ fn to_class(
                 t.id
             )));
         }
-        if c.spells.is_empty() && (t.mana > 0 || t.cast != 1000 || t.range != 0 || t.hush != 1000) {
+        // Any class can cast, since wardstone shards (the core's `shard.rs`): only more mana needs
+        // a class with mana.
+        if c.mana <= 0.0 && t.mana > 0 {
             return Err(bad(format!(
-                "talent {:?} is for casting spells, and this class knows none",
+                "talent {:?} adds mana, and this class has none",
                 t.id
             )));
         }
@@ -255,11 +257,6 @@ fn to_class(
     if !(0.0..=500.0).contains(&c.mana) || !(0.0..=50.0).contains(&c.mana_regen) {
         return Err(bad(
             "mana is 0 to 500 points, mana_regen 0 to 50 points a second".into(),
-        ));
-    }
-    if c.spells.is_empty() != (c.mana == 0.0) {
-        return Err(bad(
-            "a class with spells holds mana, and one without none".into()
         ));
     }
     let item = |name: &str| -> Result<u16, DataError> {

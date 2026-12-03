@@ -23,8 +23,8 @@ use dusk_core::world::TICKS_PER_SECOND;
 use dusk_core::{
     ActionKind, ActorId, ActorKind, Alert, Area, ChunkPos, Defs, Dir8, Edge, Event, Ground, HANDS,
     Intent, Item, ItemKind, NoBoard, NoBreak, NoBurn, NoCast, NoCraft, NoDeal, NoDoor, NoFaith,
-    NoFire, NoPutUp, NoSleep, NoStash, NoTake, Part, Piece, Power, Remains, Repair, Rise, Skill,
-    SpellKind, Tend, TilePos, View, World, Wound, WoundKind, demo,
+    NoFire, NoPutUp, NoShard, NoSleep, NoStash, NoTake, Part, Piece, Pool, Power, Remains, Repair,
+    Rise, Skill, SpellKind, Tend, TilePos, View, World, Wound, WoundKind, demo,
 };
 use dusk_data::Data;
 use godot::prelude::*;
@@ -594,6 +594,17 @@ fn event_row(world: &World, e: Event) -> Option<[i32; EVENT_SIZE]> {
         ),
         // A spark leapt on from one it struck (who) to the next (target).
         Event::Leapt { from, to, .. } => (LEAPT, Some(from), Some(to), at(to), 0),
+        // A shard set, or taken out (`shard.rs`): its item; one grown, its item × 100 plus its
+        // level.
+        Event::ShardSet { who, item } => (SHARD_SET, Some(who), None, at(who), i32::from(item)),
+        Event::ShardUnset { who, item } => (SHARD_UNSET, Some(who), None, at(who), i32::from(item)),
+        Event::ShardGrew { who, item, level } => (
+            SHARD_GREW,
+            Some(who),
+            None,
+            at(who),
+            i32::from(item) * 100 + i32::from(level),
+        ),
         Event::SpellSetBack { who, spell } => {
             (SPELL_SET_BACK, Some(who), None, at(who), i32::from(spell))
         }
@@ -1465,6 +1476,7 @@ impl DuskWorld {
                 ItemKind::Decoy(_) => item::DECOY,
                 ItemKind::Piece(_) => item::PIECE,
                 ItemKind::Potion(_) => item::POTION,
+                ItemKind::Shard { .. } => item::SHARD,
             })
             .collect()
     }
@@ -1735,6 +1747,7 @@ impl DuskWorld {
                         ActionKind::Door => action::DOOR,
                         ActionKind::Struggle => action::STRUGGLE,
                         ActionKind::Dodge { .. } => action::DODGE,
+                        ActionKind::Unshard { .. } => action::UNSHARD,
                         ActionKind::Take { .. } => action::TAKE,
                         ActionKind::Drop { .. } => action::DROP,
                         ActionKind::Use { def, .. } => {
@@ -1744,6 +1757,7 @@ impl DuskWorld {
                                 Some(ItemKind::Cure { .. }) => action::CURE,
                                 Some(ItemKind::Decoy(_)) => action::WIND,
                                 Some(ItemKind::Piece(_)) => action::BUILD,
+                                Some(ItemKind::Shard { .. }) => action::SET_SHARD,
                                 _ => action::BANDAGE,
                             }
                         }
@@ -2016,8 +2030,9 @@ impl DuskWorld {
     }
 
     /// One of your things, by its place in `character_labels` (0 in hand, 1 held up, 2 on the
-    /// pack's stacks); or, before them, the shield on your arm (-1) and what you wear (-2 the
-    /// first piece of `character_worn`, -3 the next, and on).
+    /// pack's stacks); or, before them, the shield on your arm (-1), what you wear (-2 the
+    /// first piece of `character_worn`, -3 the next, and on), and the shards in your sockets
+    /// (-100 the first of `character_shards`, -101 the next, and on).
     fn my_thing(&self, place: i32) -> Option<Item> {
         let world = self.world.as_ref()?;
         let a = world.character().and_then(|me| world.actor(me))?;
@@ -2025,6 +2040,9 @@ impl DuskWorld {
             0 => a.hands,
             1 => a.light,
             -1 => a.shield,
+            n if n <= -100 => usize::try_from(-100 - n)
+                .ok()
+                .and_then(|i| a.shards.get(i).copied()),
             n if n < -1 => usize::try_from(-2 - n)
                 .ok()
                 .and_then(|i| a.worn.get(i).copied()),
@@ -2049,7 +2067,8 @@ impl DuskWorld {
     #[func]
     fn card_lines(&self, place: i32) -> PackedStringArray {
         match (&self.world, self.my_thing(place)) {
-            (Some(world), Some(i)) => card_words(world, &i, place >= 2),
+            // A shard's spell priced in your own pool, in a socket or in your pack.
+            (Some(world), Some(i)) => card_words(world, &i, place >= 2 || place <= -100),
             _ => PackedStringArray::new(),
         }
     }
@@ -3962,8 +3981,10 @@ impl DuskWorld {
     /// Spell), the mana it costs (points), its words (tenths of a second, as quick as you are), its
     /// range (yours), how far it reaches (a spark's leap), how far it lights, how long it lasts
     /// (seconds, as long as your Arcana makes it), its component (an item's number; -1 none), its
-    /// harm, least and most (tenths of a point, as your Arcana makes it; 0 for none), and its
-    /// element (`Element::ALL`'s index: 0 fire, 1 cold, 2 lightning, 3 holy).
+    /// harm, least and most (tenths of a point, as your Arcana and its shard make it; 0 for
+    /// none), its element (`Element::ALL`'s index: 0 fire, 1 cold, 2 lightning, 3 holy), and the
+    /// pool you pay it from (0 mana, 1 faith, 2 stamina: `shard.rs`); its cost, the second number,
+    /// is in points of that pool. Twelve numbers a spell.
     #[func]
     fn spell_info(&self) -> PackedInt32Array {
         let Some(world) = &self.world else {
@@ -3973,6 +3994,15 @@ impl DuskWorld {
         let mut out = Vec::new();
         for (n, s) in world.defs.spells.iter().enumerate() {
             let n = n as u16;
+            // What it costs you, in points of your own pool.
+            let (pool, cost) = match me {
+                Some(me) => match world.spell_cost(me, n) {
+                    (Pool::Mana, c) => (0, c / 1000),
+                    (Pool::Faith, c) => (1, c / 1000),
+                    (Pool::Stamina, c) => (2, (c + 9) / 10),
+                },
+                None => (0, s.mana / 1000),
+            };
             let (cast, range, lasts, harm) =
                 me.map_or((s.cast, s.range, s.lasts, s.damage), |me| {
                     (
@@ -3991,7 +4021,7 @@ impl DuskWorld {
                     SpellKind::Bolt => spell::BOLT,
                     SpellKind::Nova => spell::NOVA,
                 },
-                s.mana / 1000,
+                cost,
                 cast as i32,
                 range,
                 s.radius,
@@ -4001,6 +4031,7 @@ impl DuskWorld {
                 harm.0,
                 harm.1,
                 s.element as i32,
+                pool,
             ]);
         }
         PackedInt32Array::from(&out[..])
@@ -4073,7 +4104,7 @@ impl DuskWorld {
 
     /// Whether you can cast `spell` on (x, y) now: 0, or why not: -1 you don't know it, -2
     /// something has hold of you, -3 not mana enough, -4 no component, -5 too far, -6 you can't
-    /// see it.
+    /// see it, -7 not faith enough, -8 not stamina enough (or out of breath).
     #[func]
     fn cast_check(&self, spell: i32, x: i32, y: i32) -> i32 {
         let Some(world) = &self.world else {
@@ -4090,6 +4121,85 @@ impl DuskWorld {
             Err(NoCast::NoComponent) => -4,
             Err(NoCast::TooFar) => -5,
             Err(NoCast::NoSight) => -6,
+            Err(NoCast::NoFaith) => -7,
+            Err(NoCast::Winded) => -8,
+        }
+    }
+
+    /// The shards set in your sockets (`shard.rs`), four numbers each: its item, its level, what
+    /// it has grown, and what it needs for its next level (0 at its last).
+    #[func]
+    fn character_shards(&self) -> PackedInt32Array {
+        let Some(world) = &self.world else {
+            return PackedInt32Array::new();
+        };
+        let Some(me) = world.character() else {
+            return PackedInt32Array::new();
+        };
+        let mut out = Vec::new();
+        for shard in world.shards(me) {
+            out.extend([
+                i32::from(shard.def),
+                i32::from(world.shard_level(shard)),
+                shard.grown as i32,
+                world.shard_next(shard).map_or(0, |n| n as i32),
+            ]);
+        }
+        PackedInt32Array::from(&out[..])
+    }
+
+    /// The sockets you have for shards (rules.toml's `[shards]`).
+    #[func]
+    fn shard_sockets(&self) -> i32 {
+        self.world
+            .as_ref()
+            .map_or(0, |w| i32::from(w.rules.shards.sockets))
+    }
+
+    /// Whether you can set the shard at `slot` of your pack now: 0, or why not: -1 it's no shard,
+    /// -2 every socket holds one, -3 its spell is yours already, -4 you're not up to what it needs
+    /// (its card says what).
+    #[func]
+    fn shard_check(&self, slot: i32) -> i32 {
+        let Some(world) = &self.world else {
+            return -1;
+        };
+        let Some(me) = world.character() else {
+            return -1;
+        };
+        let Some(def) = world
+            .actor(me)
+            .and_then(|a| a.items.get(slot as usize))
+            .map(|i| i.def)
+        else {
+            return -1;
+        };
+        match world.can_set_shard(me, slot as u16, def) {
+            Ok(()) => 0,
+            Err(NoShard::NotShard) => -1,
+            Err(NoShard::NoSocket) => -2,
+            Err(NoShard::Known) => -3,
+            Err(NoShard::Needs(..)) => -4,
+        }
+    }
+
+    /// Takes the shard in your `socket` out, into your pack (`shard.rs`).
+    #[func]
+    fn unshard(&mut self, socket: i32) {
+        let Some(world) = self.world.as_mut() else {
+            return;
+        };
+        let Some(me) = world.character() else {
+            return;
+        };
+        if let Some(def) = world.shards(me).get(socket as usize).map(|i| i.def) {
+            world.intent(
+                me,
+                Intent::Unshard {
+                    socket: socket as u8,
+                    def,
+                },
+            );
         }
     }
 

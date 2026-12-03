@@ -1,0 +1,62 @@
+# Wardstone shards (the blend's: Path of Exile 2's skill gems; the core's shard.rs): splinters of
+# the realm's broken wardstones, each holding a spell (spells.toml). Set in a socket (use it), the
+# spell is yours, whatever your class, if you're up to what it needs (spells.toml's `requires`); it
+# grows as you cast it (rules.toml's [shards]). Found in the old tombs and the barrows, on rares, and
+# Light's at the abbey. A Wizard starts with four set (classes.toml).
+# One a stack: each grows on its own. size: a cell. worth: XP brought home the first time.
+
+[[item]]
+id = "firebolt_shard"
+name = "firebolt shard"
+weight = 0.1
+worth = 20
+shard = "firebolt"
+
+[[item]]
+id = "frostbolt_shard"
+name = "frostbolt shard"
+weight = 0.1
+worth = 20
+shard = "frostbolt"
+
+[[item]]
+id = "spark_shard"
+name = "spark shard"
+weight = 0.1
+worth = 20
+shard = "spark"
+
+[[item]]
+id = "fire_nova_shard"
+name = "fire nova shard"
+weight = 0.1
+worth = 25
+shard = "fire_nova"
+
+[[item]]
+id = "fireball_shard"
+name = "fireball shard"
+weight = 0.1
+worth = 40
+shard = "fireball"
+
+[[item]]
+id = "light_shard"
+name = "light shard"
+weight = 0.1
+worth = 15
+shard = "light"
+
+[[item]]
+id = "silence_shard"
+name = "silence shard"
+weight = 0.1
+worth = 30
+shard = "silence"
+
+[[item]]
+id = "fog_shard"
+name = "fog shard"
+weight = 0.1
+worth = 30
+shard = "fog"

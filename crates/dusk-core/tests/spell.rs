@@ -49,6 +49,7 @@ fn spell(id: &str, kind: SpellKind, mana: i32, radius: i32, light: i32) -> Spell
         element: Element::Fire,
         chains: 0,
         component: None,
+        requires: Vec::new(),
     }
 }
 

@@ -151,6 +151,8 @@ pub enum Intent {
     Wear { slot: u16, def: u16 },
     /// Take off the `piece` of armour you wear (still `def`), into your pack.
     TakeOff { piece: u16, def: u16 },
+    /// Takes the shard in a socket (still `def`) out, into the pack (`shard.rs`).
+    Unshard { socket: u8, def: u16 },
     /// Move the stack at `slot` of your pack between your pockets and your bag (`bag.rs`), as
     /// many as fit.
     Shift { slot: u16, def: u16 },
@@ -329,6 +331,11 @@ pub enum ActionKind {
     /// Putting on armour from the pack, and taking a piece off (`armour.rs`).
     Wear {
         slot: u16,
+        def: u16,
+    },
+    /// Taking a shard out of its socket (`shard.rs`).
+    Unshard {
+        socket: u8,
         def: u16,
     },
     TakeOff {
@@ -556,6 +563,14 @@ pub struct Actor {
     /// What works on it a while (`status.rs`): a burn, a chill, frost, a freeze, a shock.
     #[cfg_attr(feature = "save", serde(default))]
     pub statuses: Vec<crate::status::Status>,
+    /// The wardstone shards set in its sockets (`shard.rs`), in the order set: their spells are
+    /// its own.
+    #[cfg_attr(feature = "save", serde(default))]
+    pub shards: Vec<crate::items::Item>,
+    /// Whether its class kit's shards were set (as it started, or as an older save loaded:
+    /// `shard.rs`).
+    #[cfg_attr(feature = "save", serde(default))]
+    pub attuned: bool,
 }
 
 impl Actor {
@@ -617,6 +632,8 @@ impl Actor {
             strain: 0,
             doses: Vec::new(),
             statuses: Vec::new(),
+            shards: Vec::new(),
+            attuned: false,
         }
     }
 

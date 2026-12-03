@@ -96,6 +96,9 @@ pub struct SpellDef {
     pub chains: u8,
     /// The item it uses up, by definition number.
     pub component: Option<u16>,
+    /// What its shard needs of whoever sets it (`shard.rs`): each a level of a skill, of Strength
+    /// or of Fitness.
+    pub requires: Vec<(crate::shard::Need, u8)>,
 }
 
 /// A spell lasting on a spot: its kind, where, how far it reaches (or lights), and the tick it
@@ -124,6 +127,10 @@ pub enum NoCast {
     Held,
     /// Not mana enough: it comes back by the second.
     NoMana,
+    /// Not faith enough (a Cleric pays its spells in faith: `shard.rs`): prayer brings it back.
+    NoFaith,
+    /// Not stamina enough, or out of breath (anyone with neither mana nor faith pays in stamina).
+    Winded,
     /// Its component isn't in your pack.
     NoComponent,
     /// The spot is out of its range.
@@ -159,9 +166,18 @@ impl World {
         s.kind == SpellKind::Fireball && burst.holds(a.pos)
     }
 
-    /// The spells `id` knows: its class's.
+    /// The spells `id` knows: its class's own, then those of the shards set in its sockets
+    /// (`shard.rs`), in the order set.
     pub fn known_spells(&self, id: ActorId) -> Vec<u16> {
-        self.class_of(id).map_or(Vec::new(), |c| c.spells.clone())
+        let mut known = self.class_of(id).map_or(Vec::new(), |c| c.spells.clone());
+        for shard in self.shards(id) {
+            if let Some(spell) = self.shard_spell(shard.def)
+                && !known.contains(&spell)
+            {
+                known.push(spell);
+            }
+        }
+        known
     }
 
     /// The most mana `id` holds, in thousandths of a point: its class's, its talents' and what
@@ -233,13 +249,18 @@ impl World {
         self.quicken(id, &[crate::stats::Stat::CastSpeed], ticks)
     }
 
-    /// The harm `id`'s `spell` does, least and most: the spell's, more with Arcana.
+    /// The harm `id`'s `spell` does, least and most: the spell's, more with Arcana, and more with
+    /// each level its shard has grown (`shard.rs`).
     pub fn spell_harm(&self, id: ActorId, spell: u16) -> (i32, i32) {
         let Some(s) = self.spell(spell) else {
             return (0, 0);
         };
         let level = self.skill_level(id, Skill::Arcana);
         let (lo, hi) = self.rules.skills.spell_harm(s.damage, level);
+        let grown = u32::from(self.spell_level(id, spell).saturating_sub(1));
+        let more = i64::from(1000 + grown * self.rules.shards.harm);
+        let lift = |n: i32| (i64::from(n) * more / 1000) as i32;
+        let (lo, hi) = (lift(lo), lift(hi));
         // And as the stats make it (`stats.rs`): "20% increased spell damage".
         let stats = [crate::stats::Stat::Damage, crate::stats::Stat::SpellDamage];
         let more = |n: i32| self.stat(id, &stats, i64::from(n)) as i32;
@@ -276,8 +297,13 @@ impl World {
         if self.is_held(id) {
             return Err(NoCast::Held);
         }
-        if a.mana < s.mana {
-            return Err(NoCast::NoMana);
+        // Paid from its own pool (`shard.rs`): a Wizard's mana, a Cleric's faith, anyone's stamina.
+        if !self.can_pay(id, spell) {
+            return Err(match self.spell_cost(id, spell).0 {
+                crate::shard::Pool::Mana => NoCast::NoMana,
+                crate::shard::Pool::Faith => NoCast::NoFaith,
+                crate::shard::Pool::Stamina => NoCast::Winded,
+            });
         }
         if let Some(c) = s.component
             && !a.items.iter().any(|i| i.def == c)
@@ -322,10 +348,10 @@ impl World {
         };
         let hush = self.talents_of(id).fold(1000, |h, t| per(h, t.hush));
         let (harm, lasts) = (self.spell_harm(id, spell), self.spell_lasts(id, spell));
+        self.pay_for_spell(id, spell);
         let Some(a) = self.actors.get_mut(id) else {
             return;
         };
-        a.mana -= s.mana;
         if let Some(c) = s.component
             && let Some(slot) = a.items.iter().position(|i| i.def == c)
         {
@@ -352,6 +378,8 @@ impl World {
         };
         self.events.push(Event::Cast { who: id, spell, at });
         self.train(id, Skill::Arcana, self.rules.skills.cast, On::Once);
+        // Its shard grows as it's cast (`shard.rs`).
+        self.grow_shard(id, spell);
         let until = self.tick + u64::from(lasts);
         match s.kind {
             SpellKind::Silence | SpellKind::Fog => self.zones.push(Zone {

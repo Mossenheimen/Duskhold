@@ -231,6 +231,7 @@ impl World {
                 ActionKind::Pick { at } => self.pick(id, at),
                 ActionKind::Wear { slot, def } => self.put_on(id, slot, def),
                 ActionKind::TakeOff { piece, def } => self.take_off(id, piece, def),
+                ActionKind::Unshard { socket, def } => self.unshard(id, socket, def),
                 ActionKind::Shift { slot, def, to } => self.shift(id, slot, def, to),
                 ActionKind::DropBag => self.drop_bag(id),
                 ActionKind::Cast { spell, at } => self.cast(id, spell, at),
@@ -338,6 +339,14 @@ impl World {
             Intent::Wear { slot, def } => {
                 let ticks = self.wear_ticks(id, slot, def)?;
                 (ActionKind::Wear { slot, def }, a.facing, ticks, 0, 0)
+            }
+            // A shard out of its socket (`shard.rs`), in a moment.
+            Intent::Unshard { socket, def } => {
+                if !self.can_unshard(id, socket, def) {
+                    return None;
+                }
+                let ticks = self.rules.shards.time.max(1);
+                (ActionKind::Unshard { socket, def }, a.facing, ticks, 0, 0)
             }
             Intent::TakeOff { piece, def } => {
                 let ticks = self.take_off_ticks(id, piece, def)?;

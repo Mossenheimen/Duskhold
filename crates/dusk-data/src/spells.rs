@@ -54,6 +54,10 @@ struct SpellFile {
     /// A bolt's leaps on to the next within `radius` (a Spark's; left out: none).
     #[serde(default)]
     chains: u8,
+    /// What its shard needs of whoever sets it (the core's `shard.rs`): levels, by a skill's id, or
+    /// strength or fitness (left out: nothing).
+    #[serde(default)]
+    requires: std::collections::BTreeMap<String, u8>,
 }
 
 /// The spells in `spells.toml` (left out: none). The items are `defs`', for the components.
@@ -120,6 +124,21 @@ fn to_spell(file: &Path, s: &SpellFile, defs: &Defs) -> Result<SpellDef, DataErr
             "chains are a bolt's leaps, up to 5, as far as its radius (1 or more)",
         ));
     }
+    let mut requires = Vec::new();
+    for (what, &level) in &s.requires {
+        let need = match what.as_str() {
+            "strength" => dusk_core::Need::Strength,
+            "fitness" => dusk_core::Need::Fitness,
+            id => match dusk_core::Skill::ALL.into_iter().find(|k| k.id() == id) {
+                Some(skill) => dusk_core::Need::Skill(skill),
+                None => return Err(bad("requires: a skill's id, strength or fitness")),
+            },
+        };
+        if !(1..=10).contains(&level) {
+            return Err(bad("requires: a level from 1 to 10"));
+        }
+        requires.push((need, level));
+    }
     let component = match &s.component {
         None => None,
         Some(name) => Some(
@@ -147,5 +166,6 @@ fn to_spell(file: &Path, s: &SpellFile, defs: &Defs) -> Result<SpellDef, DataErr
         element,
         chains: s.chains,
         component,
+        requires,
     })
 }

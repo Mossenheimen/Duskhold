@@ -898,6 +898,11 @@ fn describe(w: &World, e: Event) -> String {
         Event::Leapt { from, to, .. } => {
             format!("a spark leapt from {} to {}", name(from), name(to))
         }
+        Event::ShardSet { who, item } => format!("{} set shard {item}", name(who)),
+        Event::ShardUnset { who, item } => format!("{} took shard {item} out", name(who)),
+        Event::ShardGrew { who, item, level } => {
+            format!("{}'s shard {item} grew to level {level}", name(who))
+        }
         Event::DecoySet { who, at, delay } => format!(
             "{} set a decoy at ({}, {}), to start in {delay} ticks",
             name(who),

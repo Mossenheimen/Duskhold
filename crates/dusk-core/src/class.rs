@@ -214,6 +214,7 @@ impl World {
             a.items.clear();
             a.worn.clear();
             a.bag = None;
+            a.shards.clear();
         }
         self.equip(id);
         self.events.push(Event::ClassChosen { who: id, class });
@@ -239,10 +240,16 @@ impl World {
         };
         a.hands = wield.map(|def| Item::new(def, 1));
         let mut potions = Vec::new();
+        let mut shards = Vec::new();
         let mut carried = Vec::new();
         for &item in pack {
             if defs.potion(item.def).is_some() {
                 potions.push(item);
+            } else if matches!(
+                defs.item(item.def).map(|d| &d.kind),
+                Some(crate::items::ItemKind::Shard { .. })
+            ) {
+                shards.push(item);
             } else {
                 carried.push(item);
             }
@@ -272,6 +279,10 @@ impl World {
         }
         // Its potions on its belt (`potion.rs`).
         for item in potions {
+            self.carry_in(id, item);
+        }
+        // And its shards set (`shard.rs`): its first spells.
+        for item in self.set_kit_shards(id, shards) {
             self.carry_in(id, item);
         }
     }

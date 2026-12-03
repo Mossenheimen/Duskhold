@@ -183,6 +183,8 @@ func use(slot: int, def: int) -> void:
 			drink(slot, def)
 		Item.PIECE:
 			put_up(slot, def)
+		Item.SHARD:
+			set_shard(slot, def)
 		Item.OIL:
 			burn.call()
 		Item.HOLY:
@@ -214,6 +216,8 @@ func use_word(def: int) -> String:
 			return "Set"
 		Item.PIECE:
 			return "Put up"
+		Item.SHARD:
+			return "Set"
 		Item.OIL:
 			return "Burn a body"
 		Item.HOLY:
@@ -221,6 +225,21 @@ func use_word(def: int) -> String:
 	return ""
 
 
+
+
+## A wardstone shard set in a socket (shard.rs), or why not, in words.
+func set_shard(slot: int, def: int) -> void:
+	match _dusk.shard_check(slot):
+		0:
+			_dusk.use_item(slot, def)
+		-2:
+			say.call("Every socket holds a shard: take one out first (in the inventory, I).")
+		-3:
+			say.call("That spell is yours already.")
+		-4:
+			say.call("You're not up to its spell yet: its card says what it needs.")
+		_:
+			say.call("There's nothing to set.")
 
 
 ## A rarity code's colour; none (alpha 0) for a mundane thing.

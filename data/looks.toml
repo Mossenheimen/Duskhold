@@ -144,6 +144,10 @@ grey = { colour = "#8F8B82" }
 
 [material.mineral]
 sulphur = { colour = "#D1BC3D", surface = "stone" }
+ward = { colour = "#A89BEA" }       # a wardstone shard (items/shards.toml), by what its spell is:
+ward_fire = { colour = "#E2763A" }  #   arcane, fire, cold, the storm's
+ward_cold = { colour = "#8FCBEB" }
+ward_storm = { colour = "#E8DF73" }
 
 [material.food]
 crust = { colour = "#A8723A" }  # a loaf's
@@ -1118,6 +1122,62 @@ parts = [
   { shape = "cylinder", size = [0.03, 0.06, 0.03], sides = 8, at = [0, 0.11, 0], material = "glass.clear" },
   { shape = "cylinder", size = [0.04, 0.012, 0.04], sides = 8, at = [0, 0.137, 0], material = "glass.clear" },
   { shape = "cylinder", size = [0.026, 0.03, 0.026], taper = 1.2, sides = 8, at = [0, 0.155, 0], material = "wood.pale" },
+]
+
+[[item]]
+id = "firebolt_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_fire" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_fire" },
+]
+
+[[item]]
+id = "frostbolt_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_cold" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_cold" },
+]
+
+[[item]]
+id = "spark_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_storm" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_storm" },
+]
+
+[[item]]
+id = "fire_nova_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_fire" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_fire" },
+]
+
+[[item]]
+id = "fireball_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_fire" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_fire" },
+]
+
+[[item]]
+id = "light_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward" },
+]
+
+[[item]]
+id = "silence_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward" },
+]
+
+[[item]]
+id = "fog_shard"  # a splinter of wardstone: a five-sided crystal, its point up
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward" },
 ]
 
 [[item]]

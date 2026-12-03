@@ -147,6 +147,8 @@ const DOING := {
 	Action.CAST: "Casting",
 	Action.WIND: "Winding it",
 	Action.BELT: "Moving it",
+	Action.SET_SHARD: "Setting the shard",
+	Action.UNSHARD: "Taking the shard out",
 }
 ## What the news says as a potion's lasting effect wears off (potion.rs), by DuskWorld's potion code.
 const WANED_TOLD := {Potion.HASTE: "The haste wears off: your legs are your own again.",
@@ -1727,6 +1729,18 @@ func _read_events() -> void:
 				if who == me and played - thorned_at > 3.0:
 					thorned_at = played
 					hud.say("%s is hurt striking you." % _a(target))
+			Event.SHARD_SET:
+				# A wardstone shard set (shard.rs): its spell is yours.
+				if who == me:
+					hud.say("You set the %s: its spell is yours, on the bar." % _first_up(_item_name(extra)))
+			Event.SHARD_UNSET:
+				if who == me:
+					hud.say("You took the %s out: its spell is gone with it." % _first_up(_item_name(extra)))
+			Event.SHARD_GREW:
+				# Its item × 100 plus the level it grew to.
+				if who == me:
+					hud.say("Your %s grows to level %d: its spell does more." % [
+						_first_up(_item_name(floori(extra / 100.0))), extra % 100])
 			Event.AFFLICTED:
 				# An ailment begun (status.rs): news when it's on you.
 				if target == me:
@@ -2561,14 +2575,18 @@ func _run_script() -> void:
 					Input.parse_input_event(wheel)
 			"body":  # the worst-wounded part's detail, as if the mouse rested on it
 				hud.hover_worst_part()
-			"bandage", "decoy", "putup":  # the first bandage in the pack put on (the core picks the wound), decoy set down, or door or wall put up
-				var want: int = {"bandage": Item.BANDAGE, "decoy": Item.DECOY}.get(action, Item.PIECE)
+			"unshard":  # the shard in the first socket taken out
+				dusk.unshard(0)
+			"bandage", "decoy", "putup", "setshard":  # the first bandage in the pack put on (the core picks the wound), decoy set down, door or wall put up, or shard set
+				var want: int = {"bandage": Item.BANDAGE, "decoy": Item.DECOY, "setshard": Item.SHARD}.get(action, Item.PIECE)
 				var items: PackedInt32Array = dusk.character_items()
 				var kinds: PackedInt32Array = dusk.item_kinds()
 				for k in range(0, items.size() - 3, 4):
 					if items[k] < kinds.size() and kinds[items[k]] == want:
 						if want == Item.PIECE:
 							bag.put_up(k / 4, items[k])  # as its button does: says why not
+						elif want == Item.SHARD:
+							bag.set_shard(k / 4, items[k])
 						else:
 							dusk.use_item(k / 4, items[k])
 						break
@@ -2936,11 +2954,20 @@ func _cast_on(tile: Vector2i) -> void:
 			hud.say(Prompts.keyed("Not with it holding you! Struggle {swing} or shove {shove}."))
 		-3:
 			hud.say("Not mana enough for the %s: it comes back by the second." % _spell_name(spell))
+		-7:
+			hud.say("Not faith enough for the %s: prayer at a shrine brings it back." % _spell_name(spell))
+		-8:
+			hud.say("Too winded for the %s: it costs you stamina." % _spell_name(spell))
 		-4:
 			var info: PackedInt32Array = dusk.spell_info()
 			var i := spell * Spells.INFO + 7
 			var what: int = info[i] if i < info.size() else -1
 			hud.say("You've no %s for it." % (_item_name(what) if what >= 0 else "component"))
+
+
+## `s` with only its first letter raised (Godot's capitalize() raises every word's).
+func _first_up(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
 
 
 func _item_name(def: int) -> String:

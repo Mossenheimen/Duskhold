@@ -58,6 +58,7 @@ pub mod remains;
 #[cfg(feature = "save")]
 pub mod save;
 pub mod senses;
+pub mod shard;
 pub mod shield;
 pub mod skills;
 pub mod spell;
@@ -101,6 +102,7 @@ pub use pressure::{Pressure, Region};
 pub use quality::QualityRules;
 pub use rare::Affix;
 pub use remains::NoBurn;
+pub use shard::{Need, NoShard, Pool, ShardRules};
 pub use skills::{Rise, Skill, Skills, Standing};
 pub use spell::{NoCast, SpellDef, SpellKind, Zone};
 pub use stats::{ModKind, Modifier, Stat};

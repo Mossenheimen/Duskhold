@@ -160,6 +160,17 @@ bleeding = 0.5        # health a second for each wound that's bleeding
 time = 0.5            # seconds
 pace = 0.5            # what's left of your pace meanwhile
 
+[shards]
+# Wardstone shards (Path of Exile 2's skill gems; the blend's; the core's shard.rs): splinters of
+# the realm's broken wardstones, each holding a spell (spells.toml). Set in a socket (use it), its
+# spell is yours, whatever your class, if you're up to what it needs; taken out, it's gone again.
+# A Wizard pays its spells in mana, a Cleric in faith, anyone else in stamina.
+sockets = 6         # shards set at once
+levels = [10, 30, 60, 100, 150, 210, 280, 360, 450]   # casts to reach levels 2 to 10
+harm = 0.1          # a tenth more of its spell's harm, each level past the first
+stamina = 2.0       # stamina points a mana point costs one with neither mana nor faith
+time = 1.0          # seconds to set one, or to take it out
+
 [ailments]
 # The elements' ailments (Path of Exile 2's; the blend's; the core's status.rs), each by how much
 # of the health of the one it lands on a hit's harm of that element was (Path of Exile 2's ailment

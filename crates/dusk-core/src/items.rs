@@ -52,6 +52,9 @@ pub struct Item {
     /// A flask's charges spent (`potion.rs`): 0, full, as one is found and as an older save's.
     #[cfg_attr(feature = "save", serde(default))]
     pub spent: u16,
+    /// A shard's growth (`shard.rs`): a point each time its spell is cast; its level by them.
+    #[cfg_attr(feature = "save", serde(default))]
+    pub grown: u32,
 }
 
 impl Item {
@@ -69,6 +72,7 @@ impl Item {
             belt: 0,
             cell: None,
             spent: 0,
+            grown: 0,
         }
     }
 }
@@ -124,6 +128,9 @@ pub enum ItemKind {
     /// Drunk, it works on you a while: life or mana back, haste, iron skin, vigour, courage
     /// (`potion.rs`). Quickest from the belt.
     Potion(crate::potion::Draught),
+    /// A wardstone shard (`shard.rs`): set in a socket (used), the spell it holds, by its number
+    /// in `Defs::spells`, is yours.
+    Shard { spell: u16 },
     /// Everything else: materials, junk.
     Other,
 }
@@ -880,6 +887,11 @@ impl World {
             self.drink_potion(id, slot, def, *d);
             return;
         }
+        // A shard is set in a socket, and its spell is yours (`shard.rs`).
+        if let Some(ItemKind::Shard { .. }) = defs.item(def).map(|d| &d.kind) {
+            self.set_shard(id, slot, def);
+            return;
+        }
         let Some(a) = self.actors.get_mut(id) else {
             return;
         };
@@ -971,6 +983,10 @@ impl World {
                 Some(self.rules.building.time.max(1))
             }
             (true, ItemKind::Potion(d)) => self.drink_ticks(id, slot, d),
+            // A shard is set in a socket (`shard.rs`).
+            (true, ItemKind::Shard { .. }) if self.can_set_shard(id, slot, def).is_ok() => {
+                Some(self.rules.shards.time.max(1))
+            }
             _ => None,
         };
         // Taking a thing in hand is at once out of a fight (`guard.rs`).

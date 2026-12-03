@@ -45,6 +45,7 @@ range = 6
 radius = 3
 lasts = 30
 noise = 2
+requires = { arcana = 1 }   # what its shard needs of whoever sets it (items/shards.toml)
 
 [[spell]]
 id = "fog"
@@ -57,6 +58,7 @@ range = 6
 radius = 2
 lasts = 30
 noise = 2
+requires = { arcana = 1 }   # what its shard needs of whoever sets it (items/shards.toml)
 
 [[spell]]
 id = "fireball"
@@ -72,6 +74,7 @@ lasts = 1.5           # ...for a moment
 noise = 3
 boom = 20             # heard across a good part of the map (35, all of it, until the second playtest)
 damage = [25, 35]     # most of the common dead fall to one; a revenant or a wight is only singed
+requires = { arcana = 2 }   # what its shard needs of whoever sets it (items/shards.toml)
 
 [[spell]]
 id = "firebolt"
