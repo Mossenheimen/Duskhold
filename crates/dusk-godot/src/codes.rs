@@ -144,6 +144,8 @@ pub mod event {
         SHARD_SET = 127,
         SHARD_UNSET = 128,
         SHARD_GREW = 129,
+        SUPPORTED = 130,
+        UNSUPPORTED = 131,
     }
 }
 
@@ -167,6 +169,7 @@ pub mod item {
         PIECE = 14,
         POTION = 15,
         SHARD = 16,
+        SUPPORT = 17,
     }
 }
 
@@ -228,6 +231,8 @@ pub mod action {
         DODGE = 52,
         UNSHARD = 53,
         SET_SHARD = 54,
+        SUPPORT = 55,
+        UNSUPPORT = 56,
     }
 }
 

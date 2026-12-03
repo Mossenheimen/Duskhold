@@ -153,6 +153,11 @@ pub enum Intent {
     TakeOff { piece: u16, def: u16 },
     /// Takes the shard in a socket (still `def`) out, into the pack (`shard.rs`).
     Unshard { socket: u8, def: u16 },
+    /// Sets the support at `slot` of the pack (still `def`) into the shard in `socket`
+    /// (`support.rs`).
+    Support { socket: u8, slot: u16, def: u16 },
+    /// Takes the support `at` out of the shard in `socket`, into the pack.
+    Unsupport { socket: u8, at: u8 },
     /// Move the stack at `slot` of your pack between your pockets and your bag (`bag.rs`), as
     /// many as fit.
     Shift { slot: u16, def: u16 },
@@ -337,6 +342,16 @@ pub enum ActionKind {
     Unshard {
         socket: u8,
         def: u16,
+    },
+    /// Setting a support into a shard, or taking one out (`support.rs`).
+    Support {
+        socket: u8,
+        slot: u16,
+        def: u16,
+    },
+    Unsupport {
+        socket: u8,
+        at: u8,
     },
     TakeOff {
         piece: u16,

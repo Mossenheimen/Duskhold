@@ -185,6 +185,8 @@ func use(slot: int, def: int) -> void:
 			put_up(slot, def)
 		Item.SHARD:
 			set_shard(slot, def)
+		Item.SUPPORT:
+			set_support(slot, def, -1)
 		Item.OIL:
 			burn.call()
 		Item.HOLY:
@@ -218,6 +220,8 @@ func use_word(def: int) -> String:
 			return "Put up"
 		Item.SHARD:
 			return "Set"
+		Item.SUPPORT:
+			return "Set in a shard"
 		Item.OIL:
 			return "Burn a body"
 		Item.HOLY:
@@ -240,6 +244,23 @@ func set_shard(slot: int, def: int) -> void:
 			say.call("You're not up to its spell yet: its card says what it needs.")
 		_:
 			say.call("There's nothing to set.")
+
+
+## A support shard set into a skill shard (support.rs): the one in `socket`, or (-1) the first it
+## fits; or why not, in words.
+func set_support(slot: int, def: int, socket: int) -> void:
+	var into: int = _dusk.support_check(slot, socket)
+	match into:
+		-1:
+			say.call("Set a skill shard first: a support goes into one (in the inventory, I).")
+		-2:
+			say.call("It supports none of the spells in your sockets: its card says which it does.")
+		-3:
+			say.call("That shard holds one already.")
+		-4:
+			say.call("No support socket free: a shard gains more as it grows.")
+		_:
+			_dusk.support_into(into, slot)
 
 
 ## A rarity code's colour; none (alpha 0) for a mundane thing.

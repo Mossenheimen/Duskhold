@@ -55,6 +55,10 @@ pub struct Item {
     /// A shard's growth (`shard.rs`): a point each time its spell is cast; its level by them.
     #[cfg_attr(feature = "save", serde(default))]
     pub grown: u32,
+    /// The support shards set into a skill shard (`support.rs`), each its item definition and
+    /// one (0: an empty socket), the first ones first.
+    #[cfg_attr(feature = "save", serde(default))]
+    pub supports: [u16; 4],
 }
 
 impl Item {
@@ -73,6 +77,7 @@ impl Item {
             cell: None,
             spent: 0,
             grown: 0,
+            supports: [0; 4],
         }
     }
 }
@@ -131,6 +136,9 @@ pub enum ItemKind {
     /// A wardstone shard (`shard.rs`): set in a socket (used), the spell it holds, by its number
     /// in `Defs::spells`, is yours.
     Shard { spell: u16 },
+    /// A support shard (`support.rs`): set into a skill shard, it changes its spell; by its number
+    /// in `Defs::supports`.
+    Support { support: u16 },
     /// Everything else: materials, junk.
     Other,
 }
@@ -262,6 +270,8 @@ pub struct Defs {
     pub talents: Vec<crate::class::Talent>,
     /// The spells (`spell.rs`): a class knows some of them, by their numbers here.
     pub spells: Vec<crate::spell::SpellDef>,
+    /// The support shards' supports (`support.rs`), by their numbers.
+    pub supports: Vec<crate::support::SupportDef>,
 }
 
 impl Default for Defs {
@@ -317,6 +327,7 @@ impl Default for Defs {
             classes: Vec::new(),
             talents: Vec::new(),
             spells: Vec::new(),
+            supports: Vec::new(),
         }
     }
 }
@@ -892,6 +903,13 @@ impl World {
             self.set_shard(id, slot, def);
             return;
         }
+        // A support into the first set shard it fits (`support.rs`).
+        if let Some(ItemKind::Support { .. }) = defs.item(def).map(|d| &d.kind) {
+            if let Ok(socket) = self.support_target(id, slot, def) {
+                self.set_support(id, socket, slot, def);
+            }
+            return;
+        }
         let Some(a) = self.actors.get_mut(id) else {
             return;
         };
@@ -983,8 +1001,12 @@ impl World {
                 Some(self.rules.building.time.max(1))
             }
             (true, ItemKind::Potion(d)) => self.drink_ticks(id, slot, d),
-            // A shard is set in a socket (`shard.rs`).
+            // A shard is set in a socket (`shard.rs`); a support into the first set shard it
+            // fits (`support.rs`).
             (true, ItemKind::Shard { .. }) if self.can_set_shard(id, slot, def).is_ok() => {
+                Some(self.rules.shards.time.max(1))
+            }
+            (true, ItemKind::Support { .. }) if self.support_target(id, slot, def).is_ok() => {
                 Some(self.rules.shards.time.max(1))
             }
             _ => None,

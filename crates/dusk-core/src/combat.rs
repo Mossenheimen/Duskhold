@@ -232,6 +232,10 @@ impl World {
                 ActionKind::Wear { slot, def } => self.put_on(id, slot, def),
                 ActionKind::TakeOff { piece, def } => self.take_off(id, piece, def),
                 ActionKind::Unshard { socket, def } => self.unshard(id, socket, def),
+                ActionKind::Support { socket, slot, def } => {
+                    self.set_support(id, socket, slot, def)
+                }
+                ActionKind::Unsupport { socket, at } => self.unsupport(id, socket, at),
                 ActionKind::Shift { slot, def, to } => self.shift(id, slot, def, to),
                 ActionKind::DropBag => self.drop_bag(id),
                 ActionKind::Cast { spell, at } => self.cast(id, spell, at),
@@ -339,6 +343,25 @@ impl World {
             Intent::Wear { slot, def } => {
                 let ticks = self.wear_ticks(id, slot, def)?;
                 (ActionKind::Wear { slot, def }, a.facing, ticks, 0, 0)
+            }
+            // A support into a shard, or out of it (`support.rs`), in a moment.
+            Intent::Support { socket, slot, def } => {
+                self.can_support(id, socket, slot, def).ok()?;
+                let ticks = self.rules.shards.time.max(1);
+                (
+                    ActionKind::Support { socket, slot, def },
+                    a.facing,
+                    ticks,
+                    0,
+                    0,
+                )
+            }
+            Intent::Unsupport { socket, at } => {
+                if !self.can_unsupport(id, socket, at) {
+                    return None;
+                }
+                let ticks = self.rules.shards.time.max(1);
+                (ActionKind::Unsupport { socket, at }, a.facing, ticks, 0, 0)
             }
             // A shard out of its socket (`shard.rs`), in a moment.
             Intent::Unshard { socket, def } => {

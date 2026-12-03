@@ -1299,6 +1299,53 @@ fn a_shard_of_no_spell_and_a_need_of_no_skill_are_refused() {
 }
 
 #[test]
+fn the_support_shards_load_and_a_tag_of_nothing_is_refused() {
+    let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
+    let d = &data.defs;
+    // Path of Exile 2's commonest, and Duskhold's own three.
+    let ids: Vec<&str> = d.supports.iter().map(|s| s.id.as_str()).collect();
+    for id in [
+        "concentrated",
+        "widened",
+        "chaining",
+        "empowered",
+        "swift",
+        "hushed",
+        "shrouded",
+        "frugal",
+    ] {
+        assert!(ids.contains(&id), "{id}");
+    }
+    let hushed = d.supports.iter().find(|s| s.id == "hushed").unwrap();
+    assert_eq!(
+        (hushed.noise, hushed.tags.clone()),
+        (-650, vec![dusk_core::Tag::Spell])
+    );
+    // Each its item, linked.
+    for (n, s) in d.supports.iter().enumerate() {
+        let id = format!("{}_support", s.id);
+        let item = d
+            .items
+            .iter()
+            .find(|i| i.id == id)
+            .unwrap_or_else(|| panic!("{id}"));
+        assert_eq!(
+            item.kind,
+            dusk_core::ItemKind::Support { support: n as u16 }
+        );
+    }
+    assert_eq!(
+        (data.rules.shards.supports, data.rules.shards.support_every),
+        (2, 4)
+    );
+    let odd = "[[support]]\nid = \"odd\"\nname = \"Odd\"\nline = \"\"\ntags = [\"juggling\"]\nharm = 0.1\n";
+    let mut files = test_files(PREFABS);
+    files.push(("supports.toml", odd));
+    let err = load(&folder("odd_support", &files)).unwrap_err();
+    assert!(err.message.contains("tags"), "{err}");
+}
+
+#[test]
 fn the_deads_resistances_by_kind_load_in_the_games_data() {
     let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
     let takes = |id: &str| {

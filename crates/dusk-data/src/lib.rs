@@ -35,6 +35,7 @@ mod river;
 mod skills;
 mod spells;
 mod stealth;
+mod supports;
 mod tolling;
 mod weather;
 
@@ -482,6 +483,7 @@ pub fn load(dir: &Path) -> Result<Data, DataError> {
     }
     // The spells before the classes: a class knows some of them, and a shard holds one.
     defs.spells = spells::load(dir, &defs)?;
+    defs.supports = supports::load(dir)?;
     items::link_shards(dir, &mut defs)?;
     (defs.classes, defs.talents) = class::load(dir, &defs)?;
     items::check_room(dir, &rules_file, &defs)?;
@@ -691,6 +693,9 @@ struct ShardsFile {
     harm: f64,
     stamina: f64,
     time: f64,
+    /// A skill shard's support sockets at first, and the levels it grows for each one more.
+    supports: u8,
+    support_every: u8,
 }
 
 /// The elements' ailments (the core's `status.rs`), each by a hit's harm of its element against
@@ -1566,11 +1571,14 @@ fn to_rules(file: &Path, r: &RulesFile) -> Result<Rules, DataError> {
             || !(0.0..=1.0).contains(&s.harm)
             || !(0.0..=10.0).contains(&s.stamina)
             || !(0.1..=10.0).contains(&s.time)
+            || s.supports > 4
+            || s.support_every == 0
         {
             return Err(fail(
                 file,
                 "shards: 1 to 12 sockets; up to 9 levels, each more casts than the last; harm a \
-                 level 0 to 1; stamina 0 to 10 a mana point; time 0.1 to 10 seconds",
+                 level 0 to 1; stamina 0 to 10 a mana point; time 0.1 to 10 seconds; up to 4 \
+                 support sockets at first, one more every 1 or more levels",
             ));
         }
         let mut levels = [0; 9];
@@ -1581,6 +1589,8 @@ fn to_rules(file: &Path, r: &RulesFile) -> Result<Rules, DataError> {
             harm: (s.harm * 1000.0).round() as u32,
             stamina: (s.stamina * 1000.0).round() as u32,
             time: (s.time * dusk_core::world::TICKS_PER_SECOND as f64).round() as u32,
+            supports: s.supports,
+            support_every: s.support_every,
         };
     }
     if let Some(a) = &r.ailments {

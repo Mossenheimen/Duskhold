@@ -45,7 +45,7 @@ const ACROSS := 12
 ## The figure (Path of Exile 2's paper doll): what's in hand to the left, the off arm to the right,
 ## the head over the body, the bag on your back beside the head, arms and legs either side of the
 ## body's foot, and the belt's loops under it. Each slot: its name, its cells, its top-left.
-const FIGURE := Vector2(580, 392)
+const FIGURE := Vector2(580, 412)
 const SLOTS := {
 	"hand": ["In hand", Vector2i(2, 4), Vector2(0, 0)],
 	"head": ["Head", Vector2i(2, 2), Vector2(240, 0)],
@@ -57,8 +57,11 @@ const SLOTS := {
 }
 const BELT_AT := Vector2(190, 270)
 ## The sockets for wardstone shards (shard.rs), a row under the belt: what's set in them is
-## yours to cast, its level its count.
+## yours to cast, its level its count. Under each, its support sockets (support.rs), small.
 const SHARDS_AT := Vector2(140, 336)
+const SUPPORT_CELL := 11
+## The numbers a shard takes in DuskWorld.character_shards().
+const SHARD := 9
 ## Where a piece of armour shows: the slot of the first place it covers (DuskWorld.item_covers()'
 ## bits), and the rest of what it covers dimmed.
 const PLACES := [[1, "head"], [2, "torso"], [4, "arms"], [8, "legs"]]
@@ -317,12 +320,17 @@ func _draw_pack() -> void:
 	var shards: PackedInt32Array = _shown_pack[16]
 	for k in int(_shown_pack[17]):
 		var thing := {}
-		if k * 4 + 3 < shards.size():
-			var def := shards[k * 4]
-			thing = {"from": "socket", "socket": k, "def": def, "count": shards[k * 4 + 1],
+		var at := SHARDS_AT + Vector2(k * CELL, 0)
+		if k * SHARD + SHARD - 1 < shards.size():
+			var def := shards[k * SHARD]
+			thing = {"from": "socket", "socket": k, "def": def, "count": shards[k * SHARD + 1],
 				"cond": 1000, "rarity": 0, "label": _name(def)}
-		figure.add_child(_slot("shard%d" % (k + 1), "Shard", Vector2i.ONE,
-			SHARDS_AT + Vector2(k * CELL, 0), thing))
+			# Its supports' sockets, a small square each, under it.
+			for j in shards[k * SHARD + 4]:
+				var held := shards[k * SHARD + 5 + j]
+				figure.add_child(_support_slot(k, j, held,
+					at + Vector2(j * (SUPPORT_CELL + 1) + 1, CELL + 3)))
+		figure.add_child(_slot("shard%d" % (k + 1), "Shard", Vector2i.ONE, at, thing))
 	# The pockets' grid, and the bag's beside it.
 	var stacks := _stacks(items, cells, bagged, labels, rarity)
 	var grids := HBoxContainer.new()
@@ -469,6 +477,33 @@ func _slot(id: String, word: String, cells: Vector2i, at: Vector2, thing: Dictio
 	slot.mouse_exited.connect(_on_slot_hover.bind(slot, false))
 	_slots.append(slot)
 	return slot
+
+
+## A skill shard's support socket (support.rs): `held`, a support's item, or -1 for none; a click
+## takes one out, its card on hover.
+func _support_slot(socket: int, at: int, held: int, where: Vector2) -> Panel:
+	var dot := Panel.new()
+	dot.position = where
+	dot.size = Vector2(SUPPORT_CELL, SUPPORT_CELL)
+	var look := StyleBoxFlat.new()
+	look.bg_color = Look.SUPPORT if held >= 0 else Look.PANEL_SOLID
+	look.border_color = Look.EDGE
+	look.set_border_width_all(1)
+	dot.add_theme_stylebox_override("panel", look)
+	dot.mouse_filter = Control.MOUSE_FILTER_STOP
+	var what := {"from": "support", "socket": socket, "at": at, "def": held,
+		"label": _name(held) if held >= 0 else ""}
+	dot.set_meta("what", what)
+	if held >= 0:
+		dot.gui_input.connect(func(event: InputEvent) -> void:
+			var button := event as InputEventMouseButton
+			if button != null and button.pressed and _held.is_empty():
+				dot.accept_event()
+				_dusk.unsupport(socket, at))
+		dot.mouse_entered.connect(_hover_tile.bind(dot))
+		dot.mouse_exited.connect(_unhover_tile.bind(dot))
+	_slots.append(dot)
+	return dot
 
 
 # --- The left: what's within reach ---
@@ -1083,6 +1118,8 @@ func _equip(id: String, slot: int, def: int, loop: int) -> void:
 				_dusk.wield(h.slot, h.def)
 		"back", "head", "torso", "arms", "legs":
 			_dusk.wear(h.slot, h.def)
+		_ when id.begins_with("shard") and _kind(h.def) == Item.SUPPORT:
+			bag.set_support(h.slot, h.def, id.substr(5).to_int() - 1)
 		_ when id.begins_with("shard"):
 			bag.set_shard(h.slot, h.def)
 		_:
@@ -1096,7 +1133,8 @@ func _equip(id: String, slot: int, def: int, loop: int) -> void:
 func _fits(id: String, def: int) -> bool:
 	var kind := _kind(def)
 	if id.begins_with("shard"):
-		return kind == Item.SHARD
+		# A shard into an empty socket; a support onto a shard set there (support.rs).
+		return kind == Item.SHARD or kind == Item.SUPPORT
 	match id:
 		"hand":
 			return kind == Item.WEAPON or kind == Item.BOW
@@ -1332,6 +1370,9 @@ func _card_for(what: Dictionary) -> Array:
 			shown = bag.card_of(_dusk.item_card(-2 - what.piece), _dusk.card_lines(-2 - what.piece))
 		"socket":
 			shown = bag.card_of(_dusk.item_card(-100 - what.socket), _dusk.card_lines(-100 - what.socket))
+		"support":
+			var place: int = -200 - (what.socket * 4 + what.at)
+			shown = bag.card_of(_dusk.item_card(place), _dusk.card_lines(place))
 		"store":
 			shown = bag.card_of(_dusk.store_card(what.at.x, what.at.y, what.slot),
 				_dusk.store_card_lines(what.at.x, what.at.y, what.slot))
@@ -1352,7 +1393,7 @@ func _card_for(what: Dictionary) -> Array:
 			word = "Buy"
 		"hand", "shield", "worn":
 			word = "Take off"
-		"socket":
+		"socket", "support":
 			word = "Take out"
 		"light":
 			word = "Put out"

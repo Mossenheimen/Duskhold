@@ -154,7 +154,7 @@ impl World {
     /// its caster too (`burst`). The others harm nobody. For aiming: the client warns before you
     /// cast one on yourself.
     pub fn spell_catches(&self, id: ActorId, spell: u16, at: TilePos) -> bool {
-        let (Some(a), Some(s)) = (self.actors.get(id), self.spell(spell)) else {
+        let (Some(a), Some(s)) = (self.actors.get(id), self.supported(id, spell)) else {
             return false;
         };
         let burst = Zone {
@@ -164,6 +164,12 @@ impl World {
             until: 0,
         };
         s.kind == SpellKind::Fireball && burst.holds(a.pos)
+    }
+
+    /// How far `spell` reaches round its spot as `id` would cast it, its supports' reach in it
+    /// (`support.rs`): for the client's aim.
+    pub fn spell_radius(&self, id: ActorId, spell: u16) -> i32 {
+        self.supported(id, spell).map_or(0, |s| s.radius)
     }
 
     /// The spells `id` knows: its class's own, then those of the shards set in its sockets
@@ -245,6 +251,8 @@ impl World {
             .talents_of(id)
             .fold(ticks, |t, talent| per(t, talent.cast))
             .max(1);
+        // And as its supports make the words (`support.rs`: Swift's quicker).
+        let ticks = self.support_words(id, spell, ticks);
         // And as the stats make it quicker (`stats.rs`).
         self.quicken(id, &[crate::stats::Stat::CastSpeed], ticks)
     }
@@ -259,7 +267,8 @@ impl World {
         let (lo, hi) = self.rules.skills.spell_harm(s.damage, level);
         let grown = u32::from(self.spell_level(id, spell).saturating_sub(1));
         let more = i64::from(1000 + grown * self.rules.shards.harm);
-        let lift = |n: i32| (i64::from(n) * more / 1000) as i32;
+        // And as its supports make it (`support.rs`).
+        let lift = |n: i32| self.support_harm(id, spell, i64::from(n) * more / 1000) as i32;
         let (lo, hi) = (lift(lo), lift(hi));
         // And as the stats make it (`stats.rs`): "20% increased spell damage".
         let stats = [crate::stats::Stat::Damage, crate::stats::Stat::SpellDamage];
@@ -343,7 +352,8 @@ impl World {
         if self.can_cast(id, spell, at).is_err() {
             return;
         }
-        let Some(s) = self.spell(spell).cloned() else {
+        // As its supports make it (`support.rs`): its reach, leaps, noise and light.
+        let Some(s) = self.supported(id, spell) else {
             return;
         };
         let hush = self.talents_of(id).fold(1000, |h, t| per(h, t.hush));

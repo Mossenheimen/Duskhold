@@ -149,6 +149,8 @@ const DOING := {
 	Action.BELT: "Moving it",
 	Action.SET_SHARD: "Setting the shard",
 	Action.UNSHARD: "Taking the shard out",
+	Action.SUPPORT: "Setting the support",
+	Action.UNSUPPORT: "Taking the support out",
 }
 ## What the news says as a potion's lasting effect wears off (potion.rs), by DuskWorld's potion code.
 const WANED_TOLD := {Potion.HASTE: "The haste wears off: your legs are your own again.",
@@ -1733,6 +1735,13 @@ func _read_events() -> void:
 				# A wardstone shard set (shard.rs): its spell is yours.
 				if who == me:
 					hud.say("You set the %s: its spell is yours, on the bar." % _first_up(_item_name(extra)))
+			Event.SUPPORTED:
+				# A support set into a skill shard (support.rs).
+				if who == me:
+					hud.say("You set the %s into its shard: its spell is changed." % _item_name(extra))
+			Event.UNSUPPORTED:
+				if who == me:
+					hud.say("You took the %s out of its shard." % _item_name(extra))
 			Event.SHARD_UNSET:
 				if who == me:
 					hud.say("You took the %s out: its spell is gone with it." % _first_up(_item_name(extra)))
@@ -2577,8 +2586,8 @@ func _run_script() -> void:
 				hud.hover_worst_part()
 			"unshard":  # the shard in the first socket taken out
 				dusk.unshard(0)
-			"bandage", "decoy", "putup", "setshard":  # the first bandage in the pack put on (the core picks the wound), decoy set down, door or wall put up, or shard set
-				var want: int = {"bandage": Item.BANDAGE, "decoy": Item.DECOY, "setshard": Item.SHARD}.get(action, Item.PIECE)
+			"bandage", "decoy", "putup", "setshard", "setsupport":  # the first bandage in the pack put on (the core picks the wound), decoy set down, door or wall put up, shard set, or support set into the first shard it fits
+				var want: int = {"bandage": Item.BANDAGE, "decoy": Item.DECOY, "setshard": Item.SHARD, "setsupport": Item.SUPPORT}.get(action, Item.PIECE)
 				var items: PackedInt32Array = dusk.character_items()
 				var kinds: PackedInt32Array = dusk.item_kinds()
 				for k in range(0, items.size() - 3, 4):
@@ -2587,6 +2596,8 @@ func _run_script() -> void:
 							bag.put_up(k / 4, items[k])  # as its button does: says why not
 						elif want == Item.SHARD:
 							bag.set_shard(k / 4, items[k])
+						elif want == Item.SUPPORT:
+							bag.set_support(k / 4, items[k], -1)
 						else:
 							dusk.use_item(k / 4, items[k])
 						break

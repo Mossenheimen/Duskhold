@@ -903,6 +903,8 @@ fn describe(w: &World, e: Event) -> String {
         Event::ShardGrew { who, item, level } => {
             format!("{}'s shard {item} grew to level {level}", name(who))
         }
+        Event::Supported { who, item } => format!("{} set support {item}", name(who)),
+        Event::Unsupported { who, item } => format!("{} took support {item} out", name(who)),
         Event::DecoySet { who, at, delay } => format!(
             "{} set a decoy at ({}, {}), to start in {delay} ticks",
             name(who),

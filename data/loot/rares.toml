@@ -28,4 +28,9 @@ items = [
   { item = "frostbolt_shard", weight = 1 },
   { item = "spark_shard", weight = 1 },
   { item = "fireball_shard", weight = 1 },
+  # Support shards (items/supports.toml).
+  { item = "empowered_support", weight = 1 },
+  { item = "swift_support", weight = 1 },
+  { item = "frugal_support", weight = 1 },
+  { item = "chaining_support", weight = 1 },
 ]

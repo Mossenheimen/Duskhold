@@ -1,0 +1,74 @@
+# Support shards (the blend's: Path of Exile 2's support gems; the core's support.rs): set into a
+# skill shard (items/shards.toml) whose spell it supports, by the spell's tags (worked out from what
+# it does: spell, projectile for a bolt, area for a burst or a nova, zone for one that lasts on its
+# spot, harm for one that harms, and its element), it changes that spell, and stays in the shard.
+# A skill shard holds two at first, more as it grows (rules.toml's [shards]).
+#
+# harm, cost, cast, noise, light: shares more (0.2) or less (-0.2), each support's in turn; area:
+# tiles more reach; leaps: a bolt's more leaps on. Duskhold's own: Hushed, Shrouded and Frugal.
+
+[[support]]
+id = "concentrated"
+name = "Concentrated"
+line = "a burst a tile smaller, a third more harm in it"
+tags = ["area"]
+harm = 0.35
+area = -1
+cost = 0.2
+
+[[support]]
+id = "widened"
+name = "Widened"
+line = "a burst or a spell on its spot reaching a tile further"
+tags = ["area", "zone"]
+area = 1
+cost = 0.3
+
+[[support]]
+id = "chaining"
+name = "Chaining"
+line = "a bolt leaps on to the nearest within 3 tiles once more, each leap a little weaker"
+tags = ["projectile"]
+leaps = 1
+harm = -0.1
+cost = 0.3
+
+[[support]]
+id = "empowered"
+name = "Empowered"
+line = "a quarter more harm"
+tags = ["harm"]
+harm = 0.25
+cost = 0.4
+
+[[support]]
+id = "swift"
+name = "Swift"
+line = "words a fifth quicker"
+tags = ["spell"]
+cast = -0.2
+cost = 0.15
+
+[[support]]
+id = "hushed"
+name = "Hushed"
+line = "its words and its burst heard a third as far: the dead come less"
+tags = ["spell"]
+noise = -0.65
+cost = 0.1
+
+[[support]]
+id = "shrouded"
+name = "Shrouded"
+line = "no flash and no glow: the dead don't see it go off"
+tags = ["harm"]
+light = -1.0
+cost = 0.1
+
+[[support]]
+id = "frugal"
+name = "Frugal"
+line = "a third cheaper in mana, faith or stamina, a little less harm"
+tags = ["spell"]
+cost = -0.35
+harm = -0.15

@@ -598,8 +598,13 @@ impl Remap {
             cell: _,
             spent: _,
             grown: _,
+            supports,
         } = item;
         *def = self.items.get(*def)?;
+        // A shard's supports name items too (`support.rs`), each one more than its number.
+        for s in supports.iter_mut().filter(|s| **s > 0) {
+            *s = self.items.get(*s - 1)? + 1;
+        }
         let Magic {
             unique,
             props,

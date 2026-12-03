@@ -23,8 +23,8 @@ use dusk_core::world::TICKS_PER_SECOND;
 use dusk_core::{
     ActionKind, ActorId, ActorKind, Alert, Area, ChunkPos, Defs, Dir8, Edge, Event, Ground, HANDS,
     Intent, Item, ItemKind, NoBoard, NoBreak, NoBurn, NoCast, NoCraft, NoDeal, NoDoor, NoFaith,
-    NoFire, NoPutUp, NoShard, NoSleep, NoStash, NoTake, Part, Piece, Pool, Power, Remains, Repair,
-    Rise, Skill, SpellKind, Tend, TilePos, View, World, Wound, WoundKind, demo,
+    NoFire, NoPutUp, NoShard, NoSleep, NoStash, NoSupport, NoTake, Part, Piece, Pool, Power,
+    Remains, Repair, Rise, Skill, SpellKind, Tend, TilePos, View, World, Wound, WoundKind, demo,
 };
 use dusk_data::Data;
 use godot::prelude::*;
@@ -605,6 +605,11 @@ fn event_row(world: &World, e: Event) -> Option<[i32; EVENT_SIZE]> {
             at(who),
             i32::from(item) * 100 + i32::from(level),
         ),
+        // A support set into a shard, or taken out (`support.rs`): its item.
+        Event::Supported { who, item } => (SUPPORTED, Some(who), None, at(who), i32::from(item)),
+        Event::Unsupported { who, item } => {
+            (UNSUPPORTED, Some(who), None, at(who), i32::from(item))
+        }
         Event::SpellSetBack { who, spell } => {
             (SPELL_SET_BACK, Some(who), None, at(who), i32::from(spell))
         }
@@ -1477,6 +1482,7 @@ impl DuskWorld {
                 ItemKind::Piece(_) => item::PIECE,
                 ItemKind::Potion(_) => item::POTION,
                 ItemKind::Shard { .. } => item::SHARD,
+                ItemKind::Support { .. } => item::SUPPORT,
             })
             .collect()
     }
@@ -1748,6 +1754,8 @@ impl DuskWorld {
                         ActionKind::Struggle => action::STRUGGLE,
                         ActionKind::Dodge { .. } => action::DODGE,
                         ActionKind::Unshard { .. } => action::UNSHARD,
+                        ActionKind::Support { .. } => action::SUPPORT,
+                        ActionKind::Unsupport { .. } => action::UNSUPPORT,
                         ActionKind::Take { .. } => action::TAKE,
                         ActionKind::Drop { .. } => action::DROP,
                         ActionKind::Use { def, .. } => {
@@ -1758,6 +1766,7 @@ impl DuskWorld {
                                 Some(ItemKind::Decoy(_)) => action::WIND,
                                 Some(ItemKind::Piece(_)) => action::BUILD,
                                 Some(ItemKind::Shard { .. }) => action::SET_SHARD,
+                                Some(ItemKind::Support { .. }) => action::SUPPORT,
                                 _ => action::BANDAGE,
                             }
                         }
@@ -2031,8 +2040,9 @@ impl DuskWorld {
 
     /// One of your things, by its place in `character_labels` (0 in hand, 1 held up, 2 on the
     /// pack's stacks); or, before them, the shield on your arm (-1), what you wear (-2 the
-    /// first piece of `character_worn`, -3 the next, and on), and the shards in your sockets
-    /// (-100 the first of `character_shards`, -101 the next, and on).
+    /// first piece of `character_worn`, -3 the next, and on), the shards in your sockets (-100
+    /// the first of `character_shards`, -101 the next, and on), and the supports in them (-200
+    /// the first socket's first, -201 its second, -204 the next socket's first, and on).
     fn my_thing(&self, place: i32) -> Option<Item> {
         let world = self.world.as_ref()?;
         let a = world.character().and_then(|me| world.actor(me))?;
@@ -2040,6 +2050,11 @@ impl DuskWorld {
             0 => a.hands,
             1 => a.light,
             -1 => a.shield,
+            n if n <= -200 => {
+                let k = usize::try_from(-200 - n).ok()?;
+                let def = a.shards.get(k / 4)?.supports.get(k % 4).copied()?;
+                (def > 0).then(|| Item::new(def - 1, 1))
+            }
             n if n <= -100 => usize::try_from(-100 - n)
                 .ok()
                 .and_then(|i| a.shards.get(i).copied()),
@@ -4024,7 +4039,7 @@ impl DuskWorld {
                 cost,
                 cast as i32,
                 range,
-                s.radius,
+                me.map_or(s.radius, |me| world.spell_radius(me, n)),
                 s.light,
                 (lasts / 10) as i32,
                 s.component.map_or(-1, i32::from),
@@ -4126,8 +4141,9 @@ impl DuskWorld {
         }
     }
 
-    /// The shards set in your sockets (`shard.rs`), four numbers each: its item, its level, what
-    /// it has grown, and what it needs for its next level (0 at its last).
+    /// The shards set in your sockets (`shard.rs`), nine numbers each: its item, its level, what
+    /// it has grown, what it needs for its next level (0 at its last), its support sockets, and
+    /// the four supports set in it (`support.rs`: each its item, -1 for none).
     #[func]
     fn character_shards(&self) -> PackedInt32Array {
         let Some(world) = &self.world else {
@@ -4143,7 +4159,9 @@ impl DuskWorld {
                 i32::from(world.shard_level(shard)),
                 shard.grown as i32,
                 world.shard_next(shard).map_or(0, |n| n as i32),
+                i32::from(world.support_sockets(shard)),
             ]);
+            out.extend(shard.supports.map(|s| i32::from(s) - 1));
         }
         PackedInt32Array::from(&out[..])
     }
@@ -4180,6 +4198,77 @@ impl DuskWorld {
             Err(NoShard::NoSocket) => -2,
             Err(NoShard::Known) => -3,
             Err(NoShard::Needs(..)) => -4,
+        }
+    }
+
+    /// Whether the support at `slot` of your pack can go into a shard now: the first socket it can
+    /// go into (0 on), or why not: -1 it's no support (or no shard is set), -2 it supports none of
+    /// your shards' spells, -3 they hold it already, -4 their support sockets are full. With
+    /// `socket` 0 or more, into that socket's shard alone.
+    #[func]
+    fn support_check(&self, slot: i32, socket: i32) -> i32 {
+        let Some(world) = &self.world else {
+            return -1;
+        };
+        let Some(me) = world.character() else {
+            return -1;
+        };
+        let Some(def) = world
+            .actor(me)
+            .and_then(|a| a.items.get(slot as usize))
+            .map(|i| i.def)
+        else {
+            return -1;
+        };
+        let target = if socket >= 0 {
+            world
+                .can_support(me, socket as u8, slot as u16, def)
+                .map(|()| socket as u8)
+        } else {
+            world.support_target(me, slot as u16, def)
+        };
+        match target {
+            Ok(s) => i32::from(s),
+            Err(NoSupport::NotSupport) => -1,
+            Err(NoSupport::Unfit) => -2,
+            Err(NoSupport::Twice) => -3,
+            Err(NoSupport::Full) => -4,
+        }
+    }
+
+    /// Sets the support at `slot` of your pack into the shard in `socket` (`support.rs`).
+    #[func]
+    fn support_into(&mut self, socket: i32, slot: i32) {
+        let Some(world) = self.world.as_mut() else {
+            return;
+        };
+        let Some(me) = world.character() else {
+            return;
+        };
+        if let Some(def) = world
+            .actor(me)
+            .and_then(|a| a.items.get(slot as usize))
+            .map(|i| i.def)
+        {
+            world.intent(
+                me,
+                Intent::Support {
+                    socket: socket as u8,
+                    slot: slot as u16,
+                    def,
+                },
+            );
+        }
+    }
+
+    /// Takes the support `at` out of the shard in your `socket`, into your pack.
+    #[func]
+    fn unsupport(&mut self, socket: i32, at: i32) {
+        if let Some(world) = self.world.as_mut()
+            && let Some(me) = world.character()
+        {
+            let (socket, at) = (socket as u8, at as u8);
+            world.intent(me, Intent::Unsupport { socket, at });
         }
     }
 

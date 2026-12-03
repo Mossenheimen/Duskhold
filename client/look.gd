@@ -107,6 +107,7 @@ const CURSED := Color("#E07A7A")  # a curse's numbers on a card: worded as one t
 const ARCANE := Color("#B3A6FF")  # a Wizard's: its mana, a Light spell's light, a Silence's ring
 const COLD := Color("#9ED8F5")  # cold's: a chill's tint, frost, a freeze, ice shattering (status.rs)
 const SHOCK := Color("#F5EE8C")  # lightning's: a shock's glow and its sparks (status.rs)
+const SUPPORT := Color("#C9CED8")  # a support shard set in a skill shard (support.rs): its socket filled
 const FOG := Color("#B8BEC780")  # a Fog spell's cloud, 50%
 const DREAD := Color("#05000A")  # the screen's edges darkening with dread
 

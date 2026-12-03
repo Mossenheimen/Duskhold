@@ -70,6 +70,9 @@ struct ItemFile {
     /// spells are read: `link_shards`).
     #[serde(default)]
     shard: Option<String>,
+    /// A support shard: the support it is, by id (`support.rs` in the core; linked as a shard is).
+    #[serde(default)]
+    support: Option<String>,
     /// Oil: poured on a body and set alight, it burns it (`oil = true`).
     #[serde(default)]
     oil: bool,
@@ -575,8 +578,8 @@ fn eaten(file: &Path, id: &str, what: &str, off: f64, time: f64) -> Result<(i32,
     Ok(((off * 1000.0).round() as i32, (t as u32).max(1)))
 }
 
-/// The shards' spells (`shard = "spell id"`), linked once the spells are read: each item file read
-/// again for its shards alone.
+/// The shards' spells (`shard = "spell id"`) and the support shards' supports (`support = "id"`),
+/// linked once the spells and the supports are read: each item file read again for them alone.
 pub(crate) fn link_shards(dir: &Path, defs: &mut Defs) -> Result<(), DataError> {
     #[derive(Deserialize)]
     struct Shards {
@@ -588,9 +591,25 @@ pub(crate) fn link_shards(dir: &Path, defs: &mut Defs) -> Result<(), DataError> 
         id: String,
         #[serde(default)]
         shard: Option<String>,
+        #[serde(default)]
+        support: Option<String>,
     }
     for file in files_maybe(&dir.join("items"))? {
         for i in read::<Shards>(&file)?.item {
+            if let Some(support) = &i.support {
+                let Some(n) = defs.supports.iter().position(|s| &s.id == support) else {
+                    return Err(fail(
+                        &file,
+                        format!(
+                            "item {:?}: support: no support called {support:?} in supports.toml",
+                            i.id
+                        ),
+                    ));
+                };
+                if let Some(d) = defs.items.iter_mut().find(|d| d.id == i.id) {
+                    d.kind = ItemKind::Support { support: n as u16 };
+                }
+            }
             let Some(spell) = i.shard else {
                 continue;
             };
@@ -655,12 +674,13 @@ pub(crate) fn load_defs(
                 i.piece.is_some(),
                 i.potion.is_some(),
                 i.shard.is_some(),
+                i.support.is_some(),
             ];
             if kinds.iter().filter(|&&k| k).count() > 1 {
                 return Err(fail(
                     &file,
                     format!(
-                        "item {:?} is more than one of weapon, bandage, food, drink, light, cure, oil, holy, shield, bow, armour, bag, decoy, piece, potion and shard",
+                        "item {:?} is more than one of weapon, bandage, food, drink, light, cure, oil, holy, shield, bow, armour, bag, decoy, piece, potion, shard and support",
                         i.id
                     ),
                 ));
@@ -760,6 +780,9 @@ pub(crate) fn load_defs(
                     ));
                 }
                 ItemKind::Shard { spell: u16::MAX }
+            } else if i.support.is_some() {
+                // Its support's number once the supports are read (`link_shards`).
+                ItemKind::Support { support: u16::MAX }
             } else if let Some(p) = &i.piece {
                 ItemKind::Piece(match p.as_str() {
                     "door" => dusk_core::Piece::Door,
@@ -999,6 +1022,8 @@ pub(crate) fn load_defs(
         classes: Vec::new(),
         talents: Vec::new(),
         spells: Vec::new(),
+        // Filled in by the loader, from supports.toml.
+        supports: Vec::new(),
     };
     let mut start = Vec::new();
     for name in kit.kit {

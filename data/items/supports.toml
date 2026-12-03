@@ -1,0 +1,59 @@
+# Support shards (the core's support.rs; supports.toml): set into a skill shard whose spell they
+# support (use one, or put it on a skill shard in your sockets), they change that spell. Found in the
+# old tombs and on rares; Hushed at the abbey. worth: XP brought home the first time.
+
+[[item]]
+id = "concentrated_support"
+name = "concentrated support"
+weight = 0.1
+worth = 20
+support = "concentrated"
+
+[[item]]
+id = "widened_support"
+name = "widened support"
+weight = 0.1
+worth = 20
+support = "widened"
+
+[[item]]
+id = "chaining_support"
+name = "chaining support"
+weight = 0.1
+worth = 20
+support = "chaining"
+
+[[item]]
+id = "empowered_support"
+name = "empowered support"
+weight = 0.1
+worth = 20
+support = "empowered"
+
+[[item]]
+id = "swift_support"
+name = "swift support"
+weight = 0.1
+worth = 20
+support = "swift"
+
+[[item]]
+id = "hushed_support"
+name = "hushed support"
+weight = 0.1
+worth = 20
+support = "hushed"
+
+[[item]]
+id = "shrouded_support"
+name = "shrouded support"
+weight = 0.1
+worth = 20
+support = "shrouded"
+
+[[item]]
+id = "frugal_support"
+name = "frugal support"
+weight = 0.1
+worth = 20
+support = "frugal"

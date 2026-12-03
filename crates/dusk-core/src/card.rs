@@ -569,6 +569,7 @@ impl World {
                 | ItemKind::Light { .. }
                 | ItemKind::Potion(_)
                 | ItemKind::Shard { .. }
+                | ItemKind::Support { .. }
         );
         if !carded && !item.magic.is_magic() {
             return Vec::new();
@@ -584,6 +585,7 @@ impl World {
             ItemKind::Light { radius, wane } => self.light_numbers(&mut c, item, radius, wane),
             ItemKind::Potion(d) => self.potion_numbers(&mut c, d, item.spent),
             ItemKind::Shard { spell } => self.shard_numbers(&mut c, item, spell, mine),
+            ItemKind::Support { support } => self.support_numbers(&mut c, support),
             _ => {}
         }
         c.rule();
@@ -620,6 +622,7 @@ impl World {
             Some(ItemKind::Light { .. }) => "Light".into(),
             Some(ItemKind::Potion(_)) => "Potion".into(),
             Some(ItemKind::Shard { .. }) => "Wardstone shard".into(),
+            Some(ItemKind::Support { .. }) => "Support shard".into(),
             _ => String::new(),
         };
         let rarity = if item.magic.is_magic() {
@@ -676,6 +679,23 @@ impl World {
         for &(need, at) in &s.requires {
             c.stat("Needs", format!("{} {at}", need.name()), false);
         }
+        // Its supports (`support.rs`), and its sockets for them.
+        let set: Vec<String> = self
+            .supports_in(item)
+            .into_iter()
+            .filter_map(|d| self.support_of(d).map(|p| p.name.clone()))
+            .collect();
+        let sockets = self.support_sockets(item);
+        let held = if set.is_empty() {
+            "none".to_string()
+        } else {
+            set.join(", ")
+        };
+        c.stat(
+            "Supports",
+            format!("{held} ({} of {sockets})", set.len()),
+            false,
+        );
         c.rule();
         c.add(CardStyle::Effect, capital(&s.line), "");
         c.rule();
@@ -686,6 +706,53 @@ impl World {
                  you cast it",
                 s.name
             ),
+            "",
+        );
+    }
+
+    /// A support shard's numbers (`support.rs`): what it does to the spell it's set in, and the
+    /// spells it supports.
+    fn support_numbers(&self, c: &mut Lines, support: u16) {
+        let Some(p) = self.support(support) else {
+            return;
+        };
+        let change = |n: i32| per_cent(n.abs());
+        let more = |n: i32, what: &str| {
+            let word = if n < 0 { "less" } else { "more" };
+            format!("{} {word} {what}", change(n))
+        };
+        if p.harm != 0 {
+            c.stat("Harm", more(p.harm, "harm"), false);
+        }
+        if p.area != 0 {
+            let sign = if p.area < 0 { "-" } else { "+" };
+            c.stat("Reach", format!("{sign}{}", tiles(p.area.abs())), false);
+        }
+        if p.leaps > 0 {
+            c.stat("Leaps", format!("+{}", p.leaps), false);
+        }
+        if p.cast != 0 {
+            let word = if p.cast < 0 { "quicker" } else { "slower" };
+            c.stat("Words", format!("{} {word}", change(p.cast)), false);
+        }
+        if p.noise != 0 {
+            c.stat("Noise", more(p.noise, "noise"), false);
+        }
+        if p.light != 0 {
+            c.stat("Light", more(p.light, "light"), false);
+        }
+        if p.cost != 0 {
+            c.stat("Cost", more(p.cost, "cost"), false);
+        }
+        let fits: Vec<&str> = p.tags.iter().map(|t| t.words()).collect();
+        c.stat("Supports", fits.join(", "), false);
+        c.rule();
+        c.add(CardStyle::Effect, capital(&p.line), "");
+        c.rule();
+        c.add(
+            CardStyle::Effect,
+            "A support shard: set it into a skill shard of a spell it supports (use it, or put it on \
+             one in your sockets); it changes that spell, and stays in it",
             "",
         );
     }

@@ -538,6 +538,15 @@ pub enum Event {
         item: u16,
         level: u8,
     },
+    /// `who` set a support (`item`) into a shard (`support.rs`), or took one out.
+    Supported {
+        who: ActorId,
+        item: u16,
+    },
+    Unsupported {
+        who: ActorId,
+        item: u16,
+    },
     /// `who`'s blow drove `target` back a tile, breaking its hold: a spear's edge (`edge.rs`).
     DrivenBack {
         who: ActorId,

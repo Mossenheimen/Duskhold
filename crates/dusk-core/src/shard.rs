@@ -81,6 +81,10 @@ pub struct ShardRules {
     pub stamina: u32,
     /// Ticks to set a shard, or take one out.
     pub time: u32,
+    /// The support sockets a skill shard has at first, and the levels it grows for each one more
+    /// (`support.rs`).
+    pub supports: u8,
+    pub support_every: u8,
 }
 
 impl Default for ShardRules {
@@ -91,6 +95,8 @@ impl Default for ShardRules {
             harm: 100,
             stamina: 2000,
             time: 10,
+            supports: 2,
+            support_every: 4,
         }
     }
 }
@@ -248,6 +254,8 @@ impl World {
     /// points), `[shards] stamina` points for a mana point, as the stats make stamina costs.
     pub fn spell_cost(&self, id: ActorId, spell: u16) -> (Pool, i32) {
         let mana = self.spell(spell).map_or(0, |s| s.mana);
+        // As its supports make it (`support.rs`): most cost more, Frugal less.
+        let mana = self.support_cost(id, spell, i64::from(mana)) as i32;
         if self.max_mana(id) > 0 {
             return (Pool::Mana, mana);
         }

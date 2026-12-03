@@ -25,4 +25,9 @@ items = [
   { item = "fireball_shard", weight = 1 },
   { item = "silence_shard", weight = 1 },
   { item = "fog_shard", weight = 1 },
+  # Support shards (items/supports.toml).
+  { item = "concentrated_support", weight = 1 },
+  { item = "widened_support", weight = 1 },
+  { item = "chaining_support", weight = 1 },
+  { item = "shrouded_support", weight = 1 },
 ]

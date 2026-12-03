@@ -170,6 +170,8 @@ levels = [10, 30, 60, 100, 150, 210, 280, 360, 450]   # casts to reach levels 2 
 harm = 0.1          # a tenth more of its spell's harm, each level past the first
 stamina = 2.0       # stamina points a mana point costs one with neither mana nor faith
 time = 1.0          # seconds to set one, or to take it out
+supports = 2        # support shards a skill shard holds at first (supports.toml)
+support_every = 4   # and one more every this many levels it grows (at 5 and 9: four at most)
 
 [ailments]
 # The elements' ailments (Path of Exile 2's; the blend's; the core's status.rs), each by how much
