@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Duskhold, the Rend skill: an axe's bit over three running drops. A solid white silhouette (VISUALS.md, section 11). -->
+  <path fill="#fff" d="M30 4 H36 V40 H30 Z"/>
+  <path fill="#fff" d="M36 8 C50 8 56 16 56 26 C48 24 42 26 36 30 Z"/>
+  <path fill="#fff" d="M14 44 C14 40 18 36 18 36 C18 36 22 40 22 44 C22 48 14 48 14 44 Z"/>
+  <path fill="#fff" d="M30 52 C30 48 34 44 34 44 C34 44 38 48 38 52 C38 56 30 56 30 52 Z"/>
+  <path fill="#fff" d="M46 46 C46 42 50 38 50 38 C50 38 54 42 54 46 C54 50 46 50 46 46 Z"/>
+</svg>

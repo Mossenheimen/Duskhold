@@ -25,6 +25,10 @@ items = [
   { item = "fireball_shard", weight = 1 },
   { item = "silence_shard", weight = 1 },
   { item = "fog_shard", weight = 1 },
+  # The weapons' skills (items/shards.toml): old soldiers' arts.
+  { item = "sweep_shard", weight = 1 },
+  { item = "thrust_shard", weight = 1 },
+  { item = "rend_shard", weight = 1 },
   # Support shards (items/supports.toml).
   { item = "concentrated_support", weight = 1 },
   { item = "widened_support", weight = 1 },

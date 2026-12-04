@@ -15,6 +15,8 @@ endurance = 0.85      # its running and swings cost this much: more breath than 
 staggered = 0.6       # it shrugs off blows: one slows it for this share of the time (rules.toml's [stagger])
 talents = ["tough", "tireless", "second_wind", "cleave", "shrug", "footwork", "bash", "doorwarden", "heavy_hand", "edge", "woodsman"]
 wear = ["padded_jerkin", "leather_cap"]   # it comes in what armour a hamlet has (items/armour.toml)
+wield = "cudgel"
+kit = ["bandage", "torch", "life_flask", "slam_shard"]   # and a Slam set: its cudgel's skill (spells.toml)
 
 [[class]]
 id = "cleric"

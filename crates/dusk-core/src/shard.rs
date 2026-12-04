@@ -253,6 +253,12 @@ impl World {
     /// point); a Cleric's faith, as much; anyone else's stamina (its units, `body::FULL` a hundred
     /// points), `[shards] stamina` points for a mana point, as the stats make stamina costs.
     pub fn spell_cost(&self, id: ActorId, spell: u16) -> (Pool, i32) {
+        // A weapon's skill: stamina, whoever swings it.
+        if let Some(a) = self.spell(spell).and_then(|s| s.attack) {
+            let units = self.support_cost(id, spell, i64::from(a.stamina));
+            let units = self.stat(id, &[Stat::StaminaCost], units);
+            return (Pool::Stamina, units as i32);
+        }
         let mana = self.spell(spell).map_or(0, |s| s.mana);
         // As its supports make it (`support.rs`): most cost more, Frugal less.
         let mana = self.support_cost(id, spell, i64::from(mana)) as i32;
@@ -392,6 +398,7 @@ mod tests {
                 chains: 0,
                 component: None,
                 requires: Vec::new(),
+                attack: None,
             }],
             classes: vec![Class {
                 id: "wizard".into(),

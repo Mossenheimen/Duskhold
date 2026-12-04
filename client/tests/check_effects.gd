@@ -54,6 +54,8 @@ func _run() -> void:
 	for element: int in [0, 1, 2]:
 		_fx.spell(Spell.BOLT, 5, 5, 0, Vector3(1, 0, 1), element)
 	_fx.leap(at, Vector3(7, 0, 6))
+	for kind: int in [Spell.SLAM, Spell.SWEEP, Spell.THRUST, Spell.REND]:
+		_fx.spell(kind, 6, 5, 0, at)
 	_fx.sneak_attack(at)
 	_fx.bone(at, true)
 	_fx.got_up(at)

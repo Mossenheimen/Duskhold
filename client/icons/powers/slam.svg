@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Duskhold, the Slam skill: a mace head brought down, the ground cracking out from it. A solid white silhouette (VISUALS.md, section 11). -->
+  <path fill="#fff" d="M28 4 H36 V26 H28 Z"/>
+  <path fill="#fff" d="M20 24 H44 L46 30 L44 38 H20 L18 30 Z"/>
+  <path fill="#fff" d="M6 48 L26 44 L28 48 L8 54 Z"/>
+  <path fill="#fff" d="M58 48 L38 44 L36 48 L56 54 Z"/>
+  <path fill="#fff" d="M30 44 H34 L36 62 H28 Z"/>
+</svg>

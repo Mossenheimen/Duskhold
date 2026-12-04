@@ -61,6 +61,36 @@ pub enum SpellKind {
     Fireball,
     Bolt,
     Nova,
+    /// The weapons' skills (`SpellDef::attack`; the fifteenth of `BACKLOG.md`): a blunt blow
+    /// brought down on every one beside you; a blade swept through the three tiles before you; a
+    /// spear driven through every one along its reach; an axe's cut that bleeds long.
+    Slam,
+    Sweep,
+    Thrust,
+    Rend,
+}
+
+/// A weapon's skill (`SpellKind::Slam` and on): the class of weapon it needs in hand, the stamina
+/// it costs (`body::FULL` a hundred points), and what each of its blows is: per mille of the
+/// weapon's harm, out of 10,000 more chance to knock down and to drive back, and per mille how
+/// long an axe's bleeding lasts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Attack {
+    pub weapon: Skill,
+    pub stamina: i32,
+    pub blow: u32,
+    pub fell: u32,
+    pub push: u32,
+    pub bleed: u32,
+}
+
+/// A weapon skill's blow, as `strike` reads it while the skill is delivered (`World::blow`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Blow {
+    pub harm: u32,
+    pub fell: u32,
+    pub push: u32,
+    pub bleed: u32,
 }
 
 /// A spell, in the core's units.
@@ -99,6 +129,8 @@ pub struct SpellDef {
     /// What its shard needs of whoever sets it (`shard.rs`): each a level of a skill, of Strength
     /// or of Fitness.
     pub requires: Vec<(crate::shard::Need, u8)>,
+    /// A weapon's skill, not a spell: what it needs in hand, costs and does (`Attack`).
+    pub attack: Option<Attack>,
 }
 
 /// A spell lasting on a spot: its kind, where, how far it reaches (or lights), and the tick it
@@ -131,6 +163,8 @@ pub enum NoCast {
     NoFaith,
     /// Not stamina enough, or out of breath (anyone with neither mana nor faith pays in stamina).
     Winded,
+    /// A weapon's skill, and no weapon of its class in hand.
+    NoWeapon,
     /// Its component isn't in your pack.
     NoComponent,
     /// The spot is out of its range.
@@ -240,11 +274,17 @@ impl World {
         self.spell(spell).map_or(0, |s| s.range + more)
     }
 
-    /// The ticks `id`'s words take: the spell's, quicker with Arcana and its talents.
+    /// The ticks `id`'s words take: the spell's, quicker with Arcana and its talents; a weapon's
+    /// skill's tell, quicker as attack speed is.
     pub fn cast_ticks(&self, id: ActorId, spell: u16) -> u32 {
         let Some(s) = self.spell(spell) else {
             return 0;
         };
+        if s.attack.is_some() {
+            let quick = [crate::stats::Stat::AttackSpeed];
+            let ticks = self.quicken(id, &quick, s.cast.max(1));
+            return self.support_words(id, spell, ticks);
+        }
         let level = self.skill_level(id, Skill::Arcana);
         let ticks = self.rules.skills.cast_ticks(s.cast, level);
         let ticks = self
@@ -258,11 +298,17 @@ impl World {
     }
 
     /// The harm `id`'s `spell` does, least and most: the spell's, more with Arcana, and more with
-    /// each level its shard has grown (`shard.rs`).
+    /// each level its shard has grown (`shard.rs`); a weapon's skill, its share of the weapon's.
     pub fn spell_harm(&self, id: ActorId, spell: u16) -> (i32, i32) {
         let Some(s) = self.spell(spell) else {
             return (0, 0);
         };
+        if let Some(a) = s.attack {
+            let (lo, hi) = self.swing_of(id).damage;
+            let blow = self.blow_of(id, spell, a).harm;
+            let share = |n: i32| (i64::from(n) * i64::from(blow) / 1000) as i32;
+            return (share(lo), share(hi));
+        }
         let level = self.skill_level(id, Skill::Arcana);
         let (lo, hi) = self.rules.skills.spell_harm(s.damage, level);
         let grown = u32::from(self.spell_level(id, spell).saturating_sub(1));
@@ -318,6 +364,12 @@ impl World {
             && !a.items.iter().any(|i| i.def == c)
         {
             return Err(NoCast::NoComponent);
+        }
+        // A weapon's skill wants a weapon of its class in hand (`combat.rs`).
+        if let Some(attack) = s.attack
+            && self.weapon_skill(id) != Some(attack.weapon)
+        {
+            return Err(NoCast::NoWeapon);
         }
         let range = i64::from(self.spell_range(id, spell));
         if at.z != a.pos.z || a.pos.dist2(at) > range * range {
@@ -387,6 +439,12 @@ impl World {
             _ => (at, None),
         };
         self.events.push(Event::Cast { who: id, spell, at });
+        // A weapon's skill: its blows (`deliver`), teaching the weapon's skill as any blow does.
+        if let Some(attack) = s.attack {
+            self.deliver(id, spell, &s, attack, at);
+            self.grow_shard(id, spell);
+            return;
+        }
         self.train(id, Skill::Arcana, self.rules.skills.cast, On::Once);
         // Its shard grows as it's cast (`shard.rs`).
         self.grow_shard(id, spell);
@@ -406,6 +464,7 @@ impl World {
                 }
             }
             SpellKind::Nova => self.nova(id, &s, harm),
+            SpellKind::Slam | SpellKind::Sweep | SpellKind::Thrust | SpellKind::Rend => {}
         }
         // Its light, if it gives any: Light's own, a fireball's flash.
         if s.light > 0 && lasts > 0 {
@@ -416,6 +475,49 @@ impl World {
                 until,
             });
         }
+    }
+
+    /// A weapon's skill's blow for `id`, as its supports make it (`support.rs`).
+    pub(crate) fn blow_of(&self, id: ActorId, spell: u16, a: Attack) -> Blow {
+        Blow {
+            harm: self.support_harm(id, spell, i64::from(a.blow)) as u32,
+            fell: a.fell,
+            push: a.push,
+            bleed: a.bleed,
+        }
+    }
+
+    /// A weapon's skill delivered toward `at`: its blows, each `strike`'s (the weapon's hit, harm,
+    /// edge, armour, bone, wounds and wear), as its kind lays them: a slam on every tile beside you,
+    /// a sweep through the three before you, a thrust through every one along the weapon's reach,
+    /// a rend once.
+    fn deliver(&mut self, id: ActorId, spell: u16, s: &SpellDef, a: Attack, at: TilePos) {
+        let Some(me) = self.actors.get(id).map(|a| a.pos) else {
+            return;
+        };
+        let facing = Dir8::toward(at.x - me.x, at.y - me.y).unwrap_or(self.toward(id, at));
+        self.blow = Some(self.blow_of(id, spell, a));
+        match s.kind {
+            SpellKind::Slam => {
+                for dir in Dir8::ALL {
+                    self.strike_on(id, dir, Some(me.step(dir)));
+                }
+            }
+            SpellKind::Sweep => {
+                for turn in [-1, 0, 1] {
+                    self.strike_on(id, facing.turned(turn), None);
+                }
+            }
+            SpellKind::Thrust => {
+                let mut p = me;
+                for _ in 0..self.reach(id) {
+                    p = p.step(facing);
+                    self.strike_on(id, facing, Some(p));
+                }
+            }
+            _ => self.strike_on(id, facing, None),
+        }
+        self.blow = None;
     }
 
     /// A fireball bursts on `at`: everything within its reach is harmed (its caster too), between

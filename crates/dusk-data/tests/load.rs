@@ -1639,10 +1639,10 @@ fn the_cleric_turns_the_dead_with_faith_and_prays_it_back_in_the_games_data() {
             .iter()
             .any(|i| i.def == item("holy_water") && i.count == 2)
     );
-    assert!(
-        d.classes[0].kit.is_none(),
-        "the Fighter keeps everyone's kit"
-    );
+    // The Fighter: everyone's kit and a Slam set, its cudgel's skill (since the weapons' skills).
+    let fighter = d.classes[0].kit.as_ref().expect("its own kit");
+    assert_eq!(fighter.wield, Some(item("cudgel")));
+    assert!(fighter.pack.iter().any(|i| i.def == item("slam_shard")));
     assert!(matches!(
         d.items[usize::from(item("holy_water"))].kind,
         dusk_core::ItemKind::Holy

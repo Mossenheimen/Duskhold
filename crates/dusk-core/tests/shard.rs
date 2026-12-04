@@ -40,6 +40,7 @@ fn defs() -> Defs {
         chains: 0,
         component: None,
         requires: Vec::new(),
+        attack: None,
     };
     let big = SpellDef {
         id: "big".into(),

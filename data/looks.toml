@@ -148,6 +148,7 @@ ward = { colour = "#A89BEA" }       # a wardstone shard (items/shards.toml), by 
 ward_fire = { colour = "#E2763A" }  #   arcane, fire, cold, the storm's
 ward_cold = { colour = "#8FCBEB" }
 ward_storm = { colour = "#E8DF73" }
+ward_steel = { colour = "#9DAAB8" }    # a weapon skill's shard: steel-grey
 ward_support = { colour = "#C9CED8" }  # a support shard (items/supports.toml): pale, a smaller point
 
 [material.food]
@@ -1235,6 +1236,34 @@ id = "frugal_support"  # a support shard: a smaller, paler crystal, its point up
 parts = [
   { shape = "cylinder", size = [0.06, 0.07, 0.06], taper = 0, sides = 4, at = [0, 0.06, 0], material = "mineral.ward_support" },
   { shape = "cylinder", size = [0.06, 0.025, 0.06], taper = 0, sides = 4, turn = [180, 0, 0], at = [0, 0.0125, 0], material = "mineral.ward_support" },
+]
+
+[[item]]
+id = "slam_shard"  # a splinter of wardstone, steel-grey: a weapon's skill
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_steel" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_steel" },
+]
+
+[[item]]
+id = "sweep_shard"  # a splinter of wardstone, steel-grey: a weapon's skill
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_steel" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_steel" },
+]
+
+[[item]]
+id = "thrust_shard"  # a splinter of wardstone, steel-grey: a weapon's skill
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_steel" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_steel" },
+]
+
+[[item]]
+id = "rend_shard"  # a splinter of wardstone, steel-grey: a weapon's skill
+parts = [
+  { shape = "cylinder", size = [0.07, 0.09, 0.07], taper = 0, sides = 5, at = [0, 0.075, 0], material = "mineral.ward_steel" },
+  { shape = "cylinder", size = [0.07, 0.03, 0.07], taper = 0, sides = 5, turn = [180, 0, 0], at = [0, 0.015, 0], material = "mineral.ward_steel" },
 ]
 
 [[item]]

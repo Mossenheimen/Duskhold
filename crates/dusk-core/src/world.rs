@@ -1119,6 +1119,8 @@ pub struct World {
     pub(crate) cleaving: bool,
     /// A heavy swing landing (`combat::Heavy`): only ever true inside a strike.
     pub(crate) heavy: bool,
+    /// A weapon skill's blow (`spell.rs`'s `deliver`): only ever set while its blows land.
+    pub(crate) blow: Option<crate::spell::Blow>,
     /// The doors warded against the dead (`faith.rs`), by (owner tile, side), and the tick each
     /// ward fades. Ordered, for the hash.
     pub(crate) wards: BTreeMap<(TilePos, Dir8), u64>,
@@ -1166,6 +1168,7 @@ impl World {
             claimed: std::collections::BTreeSet::new(),
             cleaving: false,
             heavy: false,
+            blow: None,
             wards: BTreeMap::new(),
             regrowing: BTreeMap::new(),
             decoys: BTreeMap::new(),

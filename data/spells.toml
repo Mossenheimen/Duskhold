@@ -137,3 +137,46 @@ radius = 3            # how far it leaps from one it struck to the next
 chains = 2            # and how many times
 noise = 3
 damage = [2, 16]      # lightning's: anything from a tickle to a blow, each its own
+
+# The weapons' own skills (the blend's: Path of Exile 2's weapon skills; BACKLOG.md's fifteenth): each
+# wants a weapon of its class in hand, and costs stamina, whoever swings it. Each blow is the weapon's
+# own (its hit, edge, harm and wear) at a share of its harm. Found as shards, as the spells are; the
+# Fighter starts with a Slam set.
+#   attack.weapon: blade, blunt, axe or spear; stamina: points; blow: a share of the weapon's harm;
+#   fell, push: more chance to knock down, to drive back; bleed: times as long an axe's bleeding lasts.
+
+[[spell]]
+id = "slam"
+name = "Slam"
+line = "a blunt blow brought down round you: every one of the dead beside you takes it, and one in two is knocked down"
+kind = "slam"
+attack = { weapon = "blunt", stamina = 18, blow = 0.8, fell = 0.5 }
+cast = 0.8            # its tell
+range = 2
+
+[[spell]]
+id = "sweep"
+name = "Sweep"
+line = "a blade swept through the three tiles before you: each one there takes it"
+kind = "sweep"
+attack = { weapon = "blade", stamina = 14, blow = 0.9 }
+cast = 0.6            # its tell
+range = 2
+
+[[spell]]
+id = "thrust"
+name = "Thrust"
+line = "a spear driven through every one along its reach, each driven back a tile"
+kind = "thrust"
+attack = { weapon = "spear", stamina = 12, blow = 1.1, push = 1.0 }
+cast = 0.5            # its tell
+range = 2
+
+[[spell]]
+id = "rend"
+name = "Rend"
+line = "an axe's cut that opens the flesh: it bleeds four times as long"
+kind = "rend"
+attack = { weapon = "axe", stamina = 14, blow = 1.0, bleed = 4.0 }
+cast = 0.6            # its tell
+range = 2

@@ -797,6 +797,12 @@ impl World {
 
     /// A swing lands (or doesn't) on its strike tick.
     fn strike(&mut self, id: ActorId, dir: Dir8) {
+        self.strike_on(id, dir, None);
+    }
+
+    /// A swing along `dir`, on the first foe within reach, or on `only` that tile (a weapon's
+    /// skill's: `spell.rs`'s `deliver`, while `World::blow` says what the blow is).
+    pub(crate) fn strike_on(&mut self, id: ActorId, dir: Dir8, only: Option<TilePos>) {
         let (c, tick, seed) = (self.rules.combat, self.tick, self.seed);
         let Some(a) = self.actors.get(id) else { return };
         let (pos, kind, tired) = (a.pos, a.kind, a.body.exhausted);
@@ -805,17 +811,26 @@ impl World {
         // Read now: the blow may break the weapon.
         let skill = self.weapon_skill(id);
         let gifts = self.gifts(id);
-        let edge = self.edge(id);
+        let mut edge = self.edge(id);
+        if let Some(b) = self.blow {
+            edge.bleed = (u64::from(edge.bleed) * u64::from(b.bleed.max(1000)) / 1000) as u32;
+            edge.fell = (edge.fell + b.fell).min(10_000);
+            edge.push = (edge.push + b.push).min(10_000);
+        }
         self.emit(Sound {
             at: pos,
             loudness: swing.noise,
             by: Some(id),
         });
-        // The first foe along its way within its reach (a spear's two tiles).
-        let (at, found) = match self.foe_along(id, dir) {
-            Some((at, target)) => (at, Some(target)),
-            None => (pos.step(dir), None),
+        // The first foe along its way within its reach (a spear's two tiles), or the one asked.
+        let (at, found) = match (only, self.foe_along(id, dir)) {
+            (Some(p), _) => (p, self.target_at(id, p)),
+            (None, Some((at, target))) => (at, Some(target)),
+            (None, None) => (pos.step(dir), None),
         };
+        if only.is_some() && found.is_none() {
+            return;
+        }
         let Some(target) = found else {
             if dir.split().is_none() && self.grid.edge(pos, dir).beatable() {
                 self.thump(id, dir);
@@ -824,7 +839,11 @@ impl World {
             }
             return;
         };
-        let who = id.index() as u64;
+        // A weapon skill's blows land in one tick: each its own rolls.
+        let who = match self.blow {
+            Some(_) => id.index() as u64 ^ ((target.index() as u64) << 24),
+            None => id.index() as u64,
+        };
         let down = self.actors.get(target).is_some_and(|t| t.prone_until > 0);
         let holds = self
             .actors
@@ -867,7 +886,10 @@ impl World {
                 // And as Strength makes it (`fitness.rs`), then the stats (`stats.rs`).
                 let damage = self.strong_harm(id, damage);
                 let stats = [crate::stats::Stat::Damage, crate::stats::Stat::AttackDamage];
-                (self.stat(id, &stats, i64::from(damage)) as i32, None)
+                let damage = self.stat(id, &stats, i64::from(damage));
+                // A weapon's skill: its share of the blow (`spell.rs`).
+                let share = self.blow.map_or(1000, |b| i64::from(b.harm));
+                ((damage * share / 1000) as i32, None)
             }
             ActorKind::Creature(_) => {
                 let odds = creature.map_or([10_000, 0, 0], |c| c.wounds);

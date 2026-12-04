@@ -300,6 +300,10 @@ pub mod spell {
         FIREBALL = SpellKind::Fireball as i32,
         BOLT = SpellKind::Bolt as i32,
         NOVA = SpellKind::Nova as i32,
+        SLAM = SpellKind::Slam as i32,
+        SWEEP = SpellKind::Sweep as i32,
+        THRUST = SpellKind::Thrust as i32,
+        REND = SpellKind::Rend as i32,
     }
 }
 

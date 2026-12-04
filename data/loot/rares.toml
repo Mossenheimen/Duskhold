@@ -28,6 +28,11 @@ items = [
   { item = "frostbolt_shard", weight = 1 },
   { item = "spark_shard", weight = 1 },
   { item = "fireball_shard", weight = 1 },
+  # The weapons' skills (items/shards.toml).
+  { item = "slam_shard", weight = 1 },
+  { item = "sweep_shard", weight = 1 },
+  { item = "thrust_shard", weight = 1 },
+  { item = "rend_shard", weight = 1 },
   # Support shards (items/supports.toml).
   { item = "empowered_support", weight = 1 },
   { item = "swift_support", weight = 1 },

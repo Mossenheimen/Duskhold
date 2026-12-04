@@ -45,7 +45,7 @@ cost = 0.4
 id = "swift"
 name = "Swift"
 line = "words a fifth quicker"
-tags = ["spell"]
+tags = ["spell", "attack"]
 cast = -0.2
 cost = 0.15
 
@@ -69,6 +69,6 @@ cost = 0.1
 id = "frugal"
 name = "Frugal"
 line = "a third cheaper in mana, faith or stamina, a little less harm"
-tags = ["spell"]
+tags = ["spell", "attack"]
 cost = -0.35
 harm = -0.15

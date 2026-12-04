@@ -1417,7 +1417,13 @@ func _read_events() -> void:
 					_tell_cold(extra)
 			Event.CAST:
 				if who == me:
-					hud.say("You cast %s." % _spell_name(extra))
+					# A weapon's skill is swung, not cast (spell.rs's deliver).
+					var info: PackedInt32Array = dusk.spell_info()
+					var kind := info[extra * Spells.INFO] if extra * Spells.INFO < info.size() else -1
+					if kind >= Spell.SLAM:
+						hud.say("%s!" % _spell_name(extra))
+					else:
+						hud.say("You cast %s." % _spell_name(extra))
 					_spell_effect(extra, events[i + 3], events[i + 4])
 			Event.SCORCHED:
 				# A spell's harm times ten, plus its element (0 fire, 1 cold, 2 lightning, 3 holy):
@@ -2677,7 +2683,7 @@ func _run_script() -> void:
 				if print_news:
 					for row in spells.rows():
 						print("Spell: ", row)
-			"cast_light", "cast_silence", "cast_fog", "cast_fireball", "cast_firebolt", "cast_fire_nova", "cast_frostbolt", "cast_spark":
+			"cast_light", "cast_silence", "cast_fog", "cast_fireball", "cast_firebolt", "cast_fire_nova", "cast_frostbolt", "cast_spark", "cast_slam", "cast_sweep", "cast_thrust", "cast_rend":
 				# The spell of that name, on the nearest of the dead you see, else 3 tiles east; or, with
 				# --aim, where it says.
 				var spell := spell_names.find(action.substr(5).capitalize())
@@ -2944,9 +2950,9 @@ func _spell_effect(spell: int, x: int, y: int) -> void:
 ## The readied spell, cast on `tile`: the core says whether it can be, and this says why not.
 func _cast_on(tile: Vector2i) -> void:
 	var spell := readied
-	# A nova bursts round you, wherever it was aimed.
+	# A nova bursts round you, wherever it was aimed, and a slam comes down round you.
 	var kinds_of: PackedInt32Array = dusk.spell_info()
-	if spell * Spells.INFO < kinds_of.size() and kinds_of[spell * Spells.INFO] == Spell.NOVA:
+	if spell * Spells.INFO < kinds_of.size() and kinds_of[spell * Spells.INFO] in [Spell.NOVA, Spell.SLAM]:
 		tile = _my_tile()
 	match dusk.cast_check(spell, tile.x, tile.y):
 		0:
@@ -2965,6 +2971,8 @@ func _cast_on(tile: Vector2i) -> void:
 			hud.say(Prompts.keyed("Not with it holding you! Struggle {swing} or shove {shove}."))
 		-3:
 			hud.say("Not mana enough for the %s: it comes back by the second." % _spell_name(spell))
+		-9:
+			hud.say("Not with what's in your hand: the %s wants another kind of weapon (its card says which)." % _spell_name(spell))
 		-7:
 			hud.say("Not faith enough for the %s: prayer at a shrine brings it back." % _spell_name(spell))
 		-8:

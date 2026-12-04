@@ -60,3 +60,33 @@ name = "fog shard"
 weight = 0.1
 worth = 30
 shard = "fog"
+
+# The weapons' skills' shards (spells.toml's weapon skills): steel-grey.
+
+[[item]]
+id = "slam_shard"
+name = "slam shard"
+weight = 0.1
+worth = 20
+shard = "slam"
+
+[[item]]
+id = "sweep_shard"
+name = "sweep shard"
+weight = 0.1
+worth = 20
+shard = "sweep"
+
+[[item]]
+id = "thrust_shard"
+name = "thrust shard"
+weight = 0.1
+worth = 20
+shard = "thrust"
+
+[[item]]
+id = "rend_shard"
+name = "rend shard"
+weight = 0.1
+worth = 20
+shard = "rend"

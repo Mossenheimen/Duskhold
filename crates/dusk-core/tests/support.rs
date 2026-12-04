@@ -43,6 +43,7 @@ fn defs() -> Defs {
         chains: 0,
         component: None,
         requires: Vec::new(),
+        attack: None,
     };
     let burst = SpellDef {
         id: "burst".into(),

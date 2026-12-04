@@ -664,7 +664,18 @@ impl World {
             crate::shard::Pool::Stamina => format!("{} stamina", points(cost)),
         };
         c.stat("Costs", cost, false);
-        if s.damage.1 > 0 {
+        if let Some(a) = s.attack {
+            c.stat(
+                "Blow",
+                format!("{} of your weapon's harm", per_cent(a.blow as i32)),
+                false,
+            );
+            c.stat(
+                "Needs",
+                format!("a {} weapon in hand", a.weapon.name().to_lowercase()),
+                false,
+            );
+        } else if s.damage.1 > 0 {
             let more = i64::from(1000 + u32::from(level - 1) * self.rules.shards.harm);
             let lift = |n: i32| (i64::from(n) * more / 1000) as i32;
             let harm = span((lift(s.damage.0), lift(s.damage.1)));

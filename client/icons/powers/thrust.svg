@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Duskhold, the Thrust skill: a spear driven forward, two marks of its reach ahead of it. A solid white silhouette (VISUALS.md, section 11). -->
+  <path fill="#fff" d="M4 30 H40 V34 H4 Z"/>
+  <path fill="#fff" d="M40 24 L54 32 L40 40 Z"/>
+  <path fill="#fff" d="M56 28 H60 V36 H56 Z"/>
+  <path fill="#fff" d="M48 18 H52 V22 H48 Z M48 42 H52 V46 H48 Z"/>
+</svg>

@@ -287,6 +287,10 @@ enum Spell {
 	FIREBALL = 3,
 	BOLT = 4,
 	NOVA = 5,
+	SLAM = 6,
+	SWEEP = 7,
+	THRUST = 8,
+	REND = 9,
 }
 
 ## What a potion does (DuskWorld.potion_info(), character_doses()).

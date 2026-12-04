@@ -26,7 +26,7 @@ set "LOG=%TEMP%\duskhold-check.log"
 if exist "%LOG%" del "%LOG%"
 rem The prompts, E's list and E tapped, at seed 1's chamomile by the pond; then a magic bow's
 rem card, a magic buckler taken up on the arm, and a clatterbox wound and set down (a decoy).
-call :run 4000 "--seed=1 --walk=57,119 --give=hunting_bow:masterwork:farflung+kindled,buckler:fine:steadfast+spiked,clatterbox --do=12:here,13:esc,14:use,20:card,21:shield,23:decoy"
+call :run 4000 "--seed=1 --walk=57,119 --give=hunting_bow:masterwork:farflung+kindled,buckler:fine:steadfast+spiked,clatterbox --do=12:here,13:esc,14:use,17:cast_slam,20:card,21:shield,23:decoy"
 rem By the same pond, a wall of planks put up on the side faced, with a hammer (build.rs).
 call :run 4500 "--seed=1 --walk=57,119 --give=hammer,plank_wall --do=12:putup"
 rem A Cleric praying by E at the abbey's altar, then its powers; then a unique shield's card,
@@ -60,7 +60,7 @@ echo   every effect, once
 "%LOCALAPPDATA%\Programs\Godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path client --quit-after 5000 -s res://tests/check_effects.gd >> "%LOG%" 2>&1
 findstr /c:"SCRIPT ERROR" /c:"ERROR:" /c:"Parse Error" "%LOG%" >nul && goto failed_game
 rem And each run got where it was going: no news of these, and it didn't play at all.
-for %%m in ("You roll." "You took the arming sword in hand" "You cast Firebolt" "You cast Fire Nova" "You cast Frostbolt" "You cast Spark" "You set the swift support into its shard" "Going after it." "You pick it" "You pray" "Frostbolt ready" "You cast Light" "You set the Fireball shard" "Pick the bramble" "Against your quarterstaff" "Card: Redhand" "You put on the iron helm" "Card: Far-flung Kindled masterwork hunting bow" "You took up the wooden buckler" "Card: The Wasp" "28.7 to 40.2 damage" "lasts 2 min 36 s" "A blow bleeds 4 damage over 8 s" "You wind the decoy" "You put up the wall of planks" "You drink the life flask: 30 health back over 3 s" "You drink the potion of haste" "You drink the mana flask: 20 mana back over 3 s" "You drink the potion of mana: 25 mana back over 4 s" "Firebolt ready" "Menu opened" "Walking." "You put on the traveller's pack" "Inventory opened." "Taking the" "Arranged the" "On guard." "EFFECTS OK") do (
+for %%m in ("You roll." "You took the arming sword in hand" "You cast Firebolt" "You cast Fire Nova" "You cast Frostbolt" "You cast Spark" "Slam!" "You set the swift support into its shard" "Going after it." "You pick it" "You pray" "Frostbolt ready" "You cast Light" "You set the Fireball shard" "Pick the bramble" "Against your quarterstaff" "Card: Redhand" "You put on the iron helm" "Card: Far-flung Kindled masterwork hunting bow" "You took up the wooden buckler" "Card: The Wasp" "28.7 to 40.2 damage" "lasts 2 min 36 s" "A blow bleeds 4 damage over 8 s" "You wind the decoy" "You put up the wall of planks" "You drink the life flask: 30 health back over 3 s" "You drink the potion of haste" "You drink the mana flask: 20 mana back over 3 s" "You drink the potion of mana: 25 mana back over 4 s" "Firebolt ready" "Menu opened" "Walking." "You put on the traveller's pack" "Inventory opened." "Taking the" "Arranged the" "On guard." "EFFECTS OK") do (
   findstr /c:%%m "%LOG%" >nul || (echo A run never got to %%m. & goto failed_game)
 )
 goto passed

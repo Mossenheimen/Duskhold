@@ -99,6 +99,26 @@ func spell(kind: int, x: int, y: int, reach: int, from: Vector3, element := 0) -
 			_bolt(from + Vector3(0, 1.1, 0), at, element)
 		Spell.NOVA:
 			_nova(at, maxf(reach, 1.0))
+		# The weapons' skills (spell.rs's deliver): a slam's ring of dust round you, a sweep's arc
+		# before you, a thrust's streak along it, a rend's spray of blood.
+		Spell.SLAM:
+			_wave(Vector3(from.x, 0.05, from.z), 1.6, Look.LITTER, 0.45)
+			dust(from)
+		Spell.SWEEP:
+			var cut := _burst(at + Vector3(0, 1.0, 0), Look.YOURS, [16, 0.3, 2.2, 0.0, 0.6, 0.1])
+			cut.radial_accel_min = 4.0
+			cut.radial_accel_max = 8.0
+		Spell.THRUST:
+			var line := _burst(from + Vector3(0, 1.0, 0), Look.YOURS, [8, 0.2, 0.2, 0.0, 0.05, 0.1], false, false)
+			line.one_shot = false
+			line.explosiveness = 0.0
+			var thrust := create_tween()
+			thrust.tween_property(line, "position", at + Vector3(0, 1.0, 0), 0.12)
+			thrust.tween_callback(func() -> void:
+				line.emitting = false
+				get_tree().create_timer(0.3).timeout.connect(line.queue_free))
+		Spell.REND:
+			_burst(at + Vector3(0, 1.0, 0), Look.BLOOD, [16, 0.6, 2.4, -6.0, 0.15, 0.12])
 
 
 ## The words set back by a blow, at the caster: some of the gathered motes fall away.

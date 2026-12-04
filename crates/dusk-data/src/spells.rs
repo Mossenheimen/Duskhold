@@ -58,6 +58,30 @@ struct SpellFile {
     /// strength or fitness (left out: nothing).
     #[serde(default)]
     requires: std::collections::BTreeMap<String, u8>,
+    /// A weapon's skill (a slam, a sweep, a thrust, a rend): what it needs in hand and does.
+    #[serde(default)]
+    attack: Option<AttackFile>,
+}
+
+/// A weapon's skill, in a designer's units: the class of weapon (blade, blunt, axe or spear), the
+/// stamina it costs (points), each blow's share of the weapon's harm, more chance to knock down
+/// and to drive back (0 to 1), and how many times as long an axe's bleeding lasts.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AttackFile {
+    weapon: String,
+    stamina: f64,
+    blow: f64,
+    #[serde(default)]
+    fell: f64,
+    #[serde(default)]
+    push: f64,
+    #[serde(default = "once")]
+    bleed: f64,
+}
+
+fn once() -> f64 {
+    1.0
 }
 
 /// The spells in `spells.toml` (left out: none). The items are `defs`', for the components.
@@ -84,7 +108,56 @@ fn to_spell(file: &Path, s: &SpellFile, defs: &Defs) -> Result<SpellDef, DataErr
         "fireball" => SpellKind::Fireball,
         "bolt" => SpellKind::Bolt,
         "nova" => SpellKind::Nova,
-        _ => return Err(bad("kind is light, silence, fog, fireball, bolt or nova")),
+        "slam" => SpellKind::Slam,
+        "sweep" => SpellKind::Sweep,
+        "thrust" => SpellKind::Thrust,
+        "rend" => SpellKind::Rend,
+        _ => {
+            return Err(bad(
+                "kind is light, silence, fog, fireball, bolt, nova, slam, sweep, thrust or rend",
+            ));
+        }
+    };
+    let weapon_kind = matches!(
+        kind,
+        SpellKind::Slam | SpellKind::Sweep | SpellKind::Thrust | SpellKind::Rend
+    );
+    let attack = match &s.attack {
+        None if weapon_kind => return Err(bad("a weapon's skill has an attack table")),
+        None => None,
+        Some(_) if !weapon_kind => {
+            return Err(bad(
+                "an attack table is a weapon's skill's: slam, sweep, thrust or rend",
+            ));
+        }
+        Some(a) => {
+            let weapon = match a.weapon.as_str() {
+                "blade" => dusk_core::Skill::Blade,
+                "blunt" => dusk_core::Skill::Blunt,
+                "axe" => dusk_core::Skill::Axe,
+                "spear" => dusk_core::Skill::Spear,
+                _ => return Err(bad("attack.weapon is blade, blunt, axe or spear")),
+            };
+            let shares = [a.fell, a.push];
+            if !(0.0..=100.0).contains(&a.stamina)
+                || !(0.1..=5.0).contains(&a.blow)
+                || shares.iter().any(|x| !(0.0..=1.0).contains(x))
+                || !(1.0..=10.0).contains(&a.bleed)
+            {
+                return Err(bad(
+                    "attack: stamina 0 to 100 points, blow 0.1 to 5, fell and push 0 to 1, bleed \
+                     1 to 10 times",
+                ));
+            }
+            Some(dusk_core::Attack {
+                weapon,
+                stamina: (a.stamina * 10.0).round() as i32,
+                blow: (a.blow * 1000.0).round() as u32,
+                fell: (a.fell * 10_000.0).round() as u32,
+                push: (a.push * 10_000.0).round() as u32,
+                bleed: (a.bleed * 1000.0).round() as u32,
+            })
+        }
     };
     let tiles = [s.range, s.radius, s.light];
     if tiles.iter().any(|t| !(0..=20).contains(t)) || s.range < 1 {
@@ -107,6 +180,7 @@ fn to_spell(file: &Path, s: &SpellFile, defs: &Defs) -> Result<SpellDef, DataErr
         SpellKind::Silence | SpellKind::Fog => s.radius == 0 || s.lasts <= 0.0,
         SpellKind::Fireball | SpellKind::Nova => s.radius == 0 || s.damage.1 <= 0.0,
         SpellKind::Bolt => s.damage.1 <= 0.0,
+        SpellKind::Slam | SpellKind::Sweep | SpellKind::Thrust | SpellKind::Rend => false,
     };
     if empty {
         return Err(bad(
@@ -167,5 +241,6 @@ fn to_spell(file: &Path, s: &SpellFile, defs: &Defs) -> Result<SpellDef, DataErr
         chains: s.chains,
         component,
         requires,
+        attack,
     })
 }

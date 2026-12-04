@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Duskhold, the Sweep skill: a blade's arc swept wide, its edge leading. A solid white silhouette (VISUALS.md, section 11). -->
+  <path fill="#fff" fill-rule="evenodd" d="M6 46 A28 28 0 0 1 58 46 L50 46 A20 20 0 0 0 14 46 Z"/>
+  <path fill="#fff" d="M50 40 L62 50 L50 52 Z"/>
+  <path fill="#fff" d="M28 52 H36 V62 H28 Z"/>
+</svg>

@@ -24,7 +24,7 @@ use dusk_core::{
     ActionKind, ActorId, ActorKind, Alert, Area, ChunkPos, Defs, Dir8, Edge, Event, Ground, HANDS,
     Intent, Item, ItemKind, NoBoard, NoBreak, NoBurn, NoCast, NoCraft, NoDeal, NoDoor, NoFaith,
     NoFire, NoPutUp, NoShard, NoSleep, NoStash, NoSupport, NoTake, Part, Piece, Pool, Power,
-    Remains, Repair, Rise, Skill, SpellKind, Tend, TilePos, View, World, Wound, WoundKind, demo,
+    Remains, Repair, Rise, Skill, Tend, TilePos, View, World, Wound, WoundKind, demo,
 };
 use dusk_data::Data;
 use godot::prelude::*;
@@ -32,7 +32,7 @@ use godot::prelude::*;
 pub mod codes;
 
 use codes::event::*;
-use codes::{action, edge, item, power, remains, side, spell, state};
+use codes::{action, edge, item, power, remains, side, state};
 
 struct DuskExtension;
 
@@ -1811,6 +1811,12 @@ impl DuskWorld {
                         ActionKind::TakeOff { .. } => action::TAKE_OFF,
                         ActionKind::Shift { .. } => action::TAKE,
                         ActionKind::DropBag => action::DROP,
+                        // A weapon's skill rears back as a heavy swing does; a spell's words glow.
+                        ActionKind::Cast { spell, .. }
+                            if world.spell(spell).is_some_and(|s| s.attack.is_some()) =>
+                        {
+                            action::HEAVY
+                        }
                         ActionKind::Cast { .. } => action::CAST,
                         ActionKind::Belt { .. } => action::BELT,
                     },
@@ -4028,14 +4034,8 @@ impl DuskWorld {
                     )
                 });
             out.extend([
-                match s.kind {
-                    SpellKind::Light => spell::LIGHT,
-                    SpellKind::Silence => spell::SILENCE,
-                    SpellKind::Fog => spell::FOG,
-                    SpellKind::Fireball => spell::FIREBALL,
-                    SpellKind::Bolt => spell::BOLT,
-                    SpellKind::Nova => spell::NOVA,
-                },
+                // codes.gd's Spell: the core's kind, by number.
+                s.kind as i32,
                 cost,
                 cast as i32,
                 range,
@@ -4119,7 +4119,8 @@ impl DuskWorld {
 
     /// Whether you can cast `spell` on (x, y) now: 0, or why not: -1 you don't know it, -2
     /// something has hold of you, -3 not mana enough, -4 no component, -5 too far, -6 you can't
-    /// see it, -7 not faith enough, -8 not stamina enough (or out of breath).
+    /// see it, -7 not faith enough, -8 not stamina enough (or out of breath), -9 a weapon's skill
+    /// with no weapon of its class in hand.
     #[func]
     fn cast_check(&self, spell: i32, x: i32, y: i32) -> i32 {
         let Some(world) = &self.world else {
@@ -4138,6 +4139,7 @@ impl DuskWorld {
             Err(NoCast::NoSight) => -6,
             Err(NoCast::NoFaith) => -7,
             Err(NoCast::Winded) => -8,
+            Err(NoCast::NoWeapon) => -9,
         }
     }
 
@@ -4310,14 +4312,7 @@ impl DuskWorld {
         };
         let mut out = Vec::new();
         for z in world.zones() {
-            let kind = match z.kind {
-                SpellKind::Light => spell::LIGHT,
-                SpellKind::Silence => spell::SILENCE,
-                SpellKind::Fog => spell::FOG,
-                SpellKind::Fireball => spell::FIREBALL,
-                SpellKind::Bolt => spell::BOLT,
-                SpellKind::Nova => spell::NOVA,
-            };
+            let kind = z.kind as i32;
             let left = z.until.saturating_sub(world.tick).min(i32::MAX as u64) as i32;
             out.extend([kind, z.at.x, z.at.y, z.radius, left]);
         }

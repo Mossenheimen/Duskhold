@@ -25,6 +25,8 @@ use crate::world::{Event, World};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tag {
     Spell,
+    /// A weapon's skill.
+    Attack,
     Projectile,
     Area,
     Zone,
@@ -35,8 +37,9 @@ pub enum Tag {
 }
 
 impl Tag {
-    pub const ALL: [Tag; 8] = [
+    pub const ALL: [Tag; 9] = [
         Tag::Spell,
+        Tag::Attack,
         Tag::Projectile,
         Tag::Area,
         Tag::Zone,
@@ -50,6 +53,7 @@ impl Tag {
     pub fn id(self) -> &'static str {
         match self {
             Tag::Spell => "spell",
+            Tag::Attack => "attack",
             Tag::Projectile => "projectile",
             Tag::Area => "area",
             Tag::Zone => "zone",
@@ -69,6 +73,7 @@ impl Tag {
     pub fn words(self) -> &'static str {
         match self {
             Tag::Spell => "any spell",
+            Tag::Attack => "weapons' skills",
             Tag::Projectile => "bolts",
             Tag::Area => "spells that burst",
             Tag::Zone => "spells that last on their spot",
@@ -84,9 +89,10 @@ impl SpellDef {
     /// Whether it's of `tag`: every spell is a spell; a bolt a projectile; a fireball or a nova an
     /// area; Light, Silence and Fog zones; one that harms harms, in its element.
     pub fn has(&self, tag: Tag) -> bool {
-        let harms = self.damage.1 > 0;
+        let harms = self.damage.1 > 0 || self.attack.is_some();
         match tag {
-            Tag::Spell => true,
+            Tag::Spell => self.attack.is_none(),
+            Tag::Attack => self.attack.is_some(),
             Tag::Projectile => self.kind == SpellKind::Bolt,
             Tag::Area => matches!(self.kind, SpellKind::Fireball | SpellKind::Nova),
             Tag::Zone => matches!(
