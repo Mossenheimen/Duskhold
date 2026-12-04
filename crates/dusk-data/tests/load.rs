@@ -1346,6 +1346,25 @@ fn the_support_shards_load_and_a_tag_of_nothing_is_refused() {
 }
 
 #[test]
+fn each_weapon_its_reach_and_a_reach_on_no_weapon_is_refused() {
+    // The third notes: "Different weapons should have different range".
+    let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
+    let d = &data.defs;
+    let reach = |id: &str| d.reach(d.items.iter().position(|i| i.id == id).unwrap() as u16);
+    for long in ["spear", "pitchfork", "scythe", "stake", "quarterstaff"] {
+        assert_eq!(reach(long), 2, "{long}");
+    }
+    for short in ["kitchen_knife", "sword", "cudgel", "hand_axe"] {
+        assert_eq!(reach(short), 1, "{short}");
+    }
+    let odd = "[[item]]\nid = \"long_bread\"\nname = \"long bread\"\nweight = 0.3\nreach = 2\n";
+    let mut files = test_files(PREFABS);
+    files.push(("items/odd.toml", odd));
+    let err = load(&folder("reach_bread", &files)).unwrap_err();
+    assert!(err.message.contains("reach"), "{err}");
+}
+
+#[test]
 fn the_deads_resistances_by_kind_load_in_the_games_data() {
     let data = load(&default_dir()).unwrap_or_else(|e| panic!("{e}"));
     let takes = |id: &str| {

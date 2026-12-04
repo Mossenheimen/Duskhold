@@ -66,6 +66,7 @@ weight = 2.0
 size = [2, 4]
 worth = 4
 weapon = { wind_up = 0.6, recovery = 0.7, endurance = 12, hit = 0.8, damage = [11, 17], noise = 5, wear = 1.2, skill = "spear" }
+reach = 2             # tines on a long haft: it keeps them two tiles off
 
 # Forged: the smithy's work (loot/town.toml). Each is the best of its skill, and wears slowly.
 
@@ -86,6 +87,7 @@ size = [1, 4]
 worth = 12
 # The quietest weapon with real harm in it.
 weapon = { wind_up = 0.5, recovery = 0.6, endurance = 10, hit = 0.85, damage = [12, 18], noise = 4, wear = 0.7, skill = "spear" }
+reach = 2             # two tiles: the dead met before they reach you
 
 [[item]]
 id = "mace"
@@ -106,6 +108,7 @@ size = [2, 4]
 worth = 8
 # Slow and tiring, but it cuts deep: a blade for those without a sword.
 weapon = { wind_up = 0.7, recovery = 0.9, endurance = 15, hit = 0.8, damage = [12, 20], noise = 6, wear = 1.0, skill = "blade" }
+reach = 2             # a long blade on a long snath: two tiles
 
 # Made, not found (recipes.toml): worth no XP home.
 
@@ -117,6 +120,7 @@ size = [1, 3]
 stack = 1
 # A plank whittled to a point: a spear's reach and sting, but it splinters.
 weapon = { wind_up = 0.5, recovery = 0.6, endurance = 10, hit = 0.8, damage = [9, 14], noise = 4, wear = 3.0, skill = "spear" }
+reach = 2             # a plank's length: two tiles
 
 [[item]]
 id = "spiked_club"
@@ -170,3 +174,4 @@ weight = 1.8
 size = [1, 4]
 worth = 3
 weapon = { wind_up = 0.45, recovery = 0.6, endurance = 9, hit = 0.85, damage = [7, 11], noise = 5, wear = 0.8, skill = "blunt" }
+reach = 2             # a long staff: two tiles

@@ -15,7 +15,7 @@ use crate::grid::{Edge, edge_owner};
 use crate::hash::{Purpose, below, roll};
 use crate::hit::{Element, Hit};
 use crate::skills::Skill;
-use crate::world::{Event, Sound, World, reaches};
+use crate::world::{Event, Sound, World};
 
 /// Ticks to catch your second wind.
 const SECOND_WIND_TICKS: u32 = 15;
@@ -130,6 +130,7 @@ impl World {
             ) = (intent, character)
             {
                 let there = self.actors.get(target).filter(|t| !t.dead).map(|t| t.pos);
+                let reach = self.reach(id);
                 let Some(a) = self.actors.get_mut(id) else {
                     return true;
                 };
@@ -140,7 +141,7 @@ impl World {
                         a.path_goal = None;
                         return false;
                     }
-                    Some(at) if !reaches(&self.grid, me, at) => {
+                    Some(at) if !crate::world::reaches_within(&self.grid, me, at, reach) => {
                         a.intent = Intent::Pursue {
                             target,
                             at,
@@ -688,17 +689,16 @@ impl World {
         }
         std::iter::once(a.facing)
             .chain(Dir8::ALL)
-            .find(|&d| self.target_at(id, a.pos.step(d)).is_some())
+            .find(|&d| self.foe_along(id, d).is_some())
             .unwrap_or(a.facing)
     }
 
     /// Another foe beside `id` to cleave into: the way to the first one alive, clockwise from
     /// north.
     fn next_foe(&self, id: ActorId) -> Option<Dir8> {
-        let pos = self.actors.get(id)?.pos;
         Dir8::ALL
             .into_iter()
-            .find(|&d| self.target_at(id, pos.step(d)).is_some())
+            .find(|&d| self.foe_along(id, d).is_some())
     }
 
     /// The enemy a blow from `id` would hit on `at`: alive, and reachable from where `id` stands
@@ -707,8 +707,39 @@ impl World {
         let a = self.actors.get(id)?;
         let &other = self.occupied.get(&at)?;
         let o = self.actors.get(other)?;
-        (other != id && !o.dead && a.kind.hostile_to(o.kind) && self.can_reach(a.pos, at))
-            .then_some(other)
+        let reach = self.reach(id);
+        (other != id
+            && !o.dead
+            && a.kind.hostile_to(o.kind)
+            && crate::world::reaches_within(&self.grid, a.pos, at, reach))
+        .then_some(other)
+    }
+
+    /// How many tiles `id`'s blow reaches: its weapon's (`Defs::reach`: a spear's two), one for
+    /// bare hands, for anything else in hand, and for the dead.
+    pub fn reach(&self, id: ActorId) -> i32 {
+        let Some(a) = self.actors.get(id).filter(|a| a.kind.is_character()) else {
+            return 1;
+        };
+        let weapon = a.hands.filter(|h| {
+            matches!(
+                self.defs.item(h.def).map(|d| &d.kind),
+                Some(crate::items::ItemKind::Weapon { .. })
+            )
+        });
+        weapon.map_or(1, |h| self.defs.reach(h.def))
+    }
+
+    /// The first foe along `dir` from `id`, within its reach: where, and who.
+    fn foe_along(&self, id: ActorId, dir: Dir8) -> Option<(TilePos, ActorId)> {
+        let mut p = self.actors.get(id)?.pos;
+        for _ in 0..self.reach(id) {
+            p = p.step(dir);
+            if let Some(t) = self.target_at(id, p) {
+                return Some((p, t));
+            }
+        }
+        None
     }
 
     /// The side of a tile with a door or a window, in the order boarding looks too
@@ -780,8 +811,12 @@ impl World {
             loudness: swing.noise,
             by: Some(id),
         });
-        let at = pos.step(dir);
-        let Some(target) = self.target_at(id, at) else {
+        // The first foe along its way within its reach (a spear's two tiles).
+        let (at, found) = match self.foe_along(id, dir) {
+            Some((at, target)) => (at, Some(target)),
+            None => (pos.step(dir), None),
+        };
+        let Some(target) = found else {
             if dir.split().is_none() && self.grid.edge(pos, dir).beatable() {
                 self.thump(id, dir);
             } else {

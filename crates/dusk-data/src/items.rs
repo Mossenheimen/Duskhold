@@ -66,6 +66,9 @@ struct ItemFile {
     /// A potion, drunk to work on you a while (`potion.rs` in the core).
     #[serde(default)]
     potion: Option<PotionFile>,
+    /// A weapon's reach in tiles (left out: one; `combat.rs` in the core).
+    #[serde(default)]
+    reach: u8,
     /// A wardstone shard: the spell it holds, by id (`shard.rs` in the core; linked once the
     /// spells are read: `link_shards`).
     #[serde(default)]
@@ -645,6 +648,8 @@ pub(crate) fn load_defs(
     let mut fuel: Vec<(u16, u32)> = Vec::new();
     // The cells each takes up, by item number (`pack.rs` in the core).
     let mut sizes: Vec<(u8, u8)> = Vec::new();
+    // The tiles each weapon's blow reaches, by item number (`combat.rs` in the core).
+    let mut reaches: Vec<u8> = Vec::new();
     for file in files_maybe(&dir.join("items"))? {
         for i in read::<ItemsFile>(&file)?.item {
             let (w, h) = i.size;
@@ -813,6 +818,12 @@ pub(crate) fn load_defs(
                 }
                 fuel.push((items.len() as u16, (hours * 60.0).round().max(1.0) as u32));
             }
+            if i.reach > 0 && (i.weapon.is_none() || i.reach > 3) {
+                return Err(fail(
+                    &file,
+                    format!("item {:?}: reach is a weapon's, 1 to 3 tiles", i.id),
+                ));
+            }
             items.push(ItemDef {
                 weight: (i.weight * 1000.0).round() as u32,
                 id: i.id,
@@ -821,6 +832,7 @@ pub(crate) fn load_defs(
                 worth: (i.worth * 1000.0).round() as u32,
                 kind,
             });
+            reaches.push(i.reach);
             sizes.push(i.size);
         }
     }
@@ -1024,6 +1036,7 @@ pub(crate) fn load_defs(
         spells: Vec::new(),
         // Filled in by the loader, from supports.toml.
         supports: Vec::new(),
+        reaches,
     };
     let mut start = Vec::new();
     for name in kit.kit {

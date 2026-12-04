@@ -809,6 +809,9 @@ impl World {
     /// A weapon's numbers, as made and as far as you know its magic, each marked where that
     /// changed it from its kind's: damage per second first, as Diablo's.
     fn weapon_numbers(&self, c: &mut Lines, item: &Item, base: Swing) {
+        // Its reach (`combat.rs`): a spear's two tiles.
+        let reach = self.defs.reach(item.def);
+        c.stat("Reach", tiles(reach), reach > 1);
         let d = &self.defs;
         let s = d.made_swing(item, base, true);
         let (fire, holy) = d.known_harm(item);

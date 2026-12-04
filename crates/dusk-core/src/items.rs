@@ -224,6 +224,10 @@ pub struct Defs {
     pub pockets: (u8, u8),
     /// By item number: the cells each takes up, across and down (`pack.rs`; left out: one).
     pub sizes: Vec<(u8, u8)>,
+    /// By item number: the tiles a weapon's blow reaches (`combat.rs`; left out, or 0: one). A
+    /// spear, a pitchfork, a scythe or a staff two (the third notes: "Different weapons should
+    /// have different range").
+    pub reaches: Vec<u8>,
     /// How long item actions take, in ticks: taking (plus `take_per_kg` for each kilogram),
     /// dropping, taking something in hand, putting it away, lighting a light and holding it up,
     /// and putting it out.
@@ -300,6 +304,7 @@ impl Default for Defs {
             // Room enough: tests that aren't about the pack carry what they like.
             pockets: (16, 16),
             sizes: Vec::new(),
+            reaches: Vec::new(),
             take: 0,
             take_per_kg: 0,
             drop: 0,
@@ -374,6 +379,12 @@ impl Defs {
     pub fn weight(&self, item: &Item) -> u32 {
         self.item(item.def)
             .map_or(0, |d| d.weight * u32::from(item.count))
+    }
+
+    /// The tiles a weapon's blow reaches: one for any the data gives no reach.
+    pub fn reach(&self, def: u16) -> i32 {
+        let n = self.reaches.get(usize::from(def)).copied().unwrap_or(0);
+        i32::from(n.max(1))
     }
 
     /// The cells an item takes up in a grid, across and down (`pack.rs`): one for any the data

@@ -2504,6 +2504,28 @@ fn walk_toward(
 /// Could an actor at `from` step onto `to`'s tile: next to it, with no wall or corner in the
 /// way? (Whoever stands there doesn't count.) The reach of a swing, a grab and a shove.
 pub(crate) fn reaches(grid: &Grid, from: TilePos, to: TilePos) -> bool {
-    from.steps_to(to) == 1
-        && Dir8::toward(to.x - from.x, to.y - from.y).is_some_and(|d| grid.can_step(from, d))
+    reaches_within(grid, from, to, 1)
+}
+
+/// Whether a blow from `from` reaches `to`, `reach` tiles at most: along one of the eight ways
+/// (straight, or a true diagonal), each step of it one a body could take (no wall, shut door or
+/// corner in the way, nor a thing that fills a tile).
+pub(crate) fn reaches_within(grid: &Grid, from: TilePos, to: TilePos, reach: i32) -> bool {
+    let (dx, dy) = (to.x - from.x, to.y - from.y);
+    let n = dx.abs().max(dy.abs());
+    if from.z != to.z || n < 1 || n > reach.max(1) || !(dx == 0 || dy == 0 || dx.abs() == dy.abs())
+    {
+        return false;
+    }
+    let Some(d) = Dir8::toward(dx.signum(), dy.signum()) else {
+        return false;
+    };
+    let mut p = from;
+    for _ in 0..n {
+        if !grid.can_step(p, d) {
+            return false;
+        }
+        p = p.step(d);
+    }
+    true
 }
